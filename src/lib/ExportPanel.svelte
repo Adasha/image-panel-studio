@@ -2,6 +2,7 @@
     import Field from './Field.svelte';
     import TextField from './TextField.svelte';
     import {makeBundle} from './bundle.js';
+    import {saveFile} from './download.js';
     import {basePath, CONFIG_NAME, DEFAULT_FOLDER, DEFAULT_LABEL, exportConfig, exportSnippet, nameFiles, toJson} from './export.js';
     import {validateConfig} from './validation.js';
 
@@ -39,18 +40,10 @@
         linked = [];
     }
 
-    function save(blob, filename)
-    {
-        const url = URL.createObjectURL(blob);
-        Object.assign(document.createElement('a'), {href: url, download: filename}).click();
-        // Some browsers start the download a little later
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
-    }
-
     function saveJson()
     {
         begin();
-        save(new Blob([json], {type: 'application/json'}), CONFIG_NAME);
+        saveFile(new Blob([json], {type: 'application/json'}), CONFIG_NAME);
     }
 
     async function saveZip()
@@ -60,7 +53,7 @@
         try
         {
             const bundle = await makeBundle(doc, project.urls, label);
-            save(bundle.blob, 'slideshow.zip');
+            saveFile(bundle.blob, 'slideshow.zip');
             linked = bundle.linked;
             status = 'The zip is ready.';
         }

@@ -17,6 +17,13 @@ export function addSlides(doc, slides, assets = {})
     return {...withSlides(doc, [...doc.config.slides, ...slides]), assets: {...doc.assets, ...assets}};
 }
 
+/** Change where slides get their images, from `[old src, new src]` pairs. */
+export function replaceSources(doc, pairs)
+{
+    const sources = new Map(pairs);
+    return withSlides(doc, doc.config.slides.map(slide => ({...slide, src: sources.get(slide.src) ?? slide.src})));
+}
+
 /** Remove a slide, and its asset if no other slide uses it. */
 export function removeSlide(doc, index)
 {

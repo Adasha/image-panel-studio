@@ -1,5 +1,5 @@
-import {strToU8, Zip, ZipPassThrough} from 'fflate';
 import {CONFIG_NAME, DEFAULT_FOLDER, exportConfig, exportPage, isRemote, nameDownload, nameFiles, toJson} from './export.js';
+import {ZipWriter} from './zip.js';
 
 async function download(url, options)
 {
@@ -14,18 +14,8 @@ async function download(url, options)
  */
 export async function makeBundle(doc, urls, label)
 {
-    const parts = [];
-    const zip = new Zip((error, chunk) => {
-        if (error) throw error;
-        parts.push(chunk);
-    });
-    // Not compressed, as images already are
-    const add = (name, bytes) => {
-        const file = new ZipPassThrough(name);
-        zip.add(file);
-        file.push(bytes, true);
-    };
-    const addImage = async (name, blob) => add(DEFAULT_FOLDER + name, new Uint8Array(await blob.arrayBuffer()));
+    const zip = new ZipWriter();
+    const addImage = (name, blob) => zip.add(DEFAULT_FOLDER + name, blob);
 
     const files = nameFiles(doc);
     for (const [src, name] of [...files.names]) await addImage(name, await download(urls.url(src)));
@@ -50,8 +40,7 @@ export async function makeBundle(doc, urls, label)
     }
 
     const config = exportConfig(doc, files.names, DEFAULT_FOLDER);
-    add(CONFIG_NAME, strToU8(toJson(config)));
-    add('index.html', strToU8(exportPage(doc, config, label)));
-    zip.end();
-    return {blob: new Blob(parts, {type: 'application/zip'}), linked: [...linked]};
+    await zip.add(CONFIG_NAME, toJson(config));
+    await zip.add('index.html', exportPage(doc, config, label));
+    return {blob: zip.finish(), linked: [...linked]};
 }

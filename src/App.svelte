@@ -5,6 +5,7 @@
     import ExportPanel from './lib/ExportPanel.svelte';
     import PanelSettings from './lib/PanelSettings.svelte';
     import Preview from './lib/Preview.svelte';
+    import ProjectFile from './lib/ProjectFile.svelte';
     import SlideList from './lib/SlideList.svelte';
     import SlideSettings from './lib/SlideSettings.svelte';
     import UndoRedo from './lib/UndoRedo.svelte';
@@ -65,6 +66,7 @@
         <h1>image-panel studio</h1>
         <UndoRedo {store} />
     </header>
+    <ProjectFile {project} />
     {#if project.warning}
         <p role="alert">{project.warning}</p>
     {/if}
