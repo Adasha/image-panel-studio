@@ -34,7 +34,7 @@ test.beforeEach(async ({page}) => {
 
 test('the zip is a page that works when opened from a folder', async ({page, context}, testInfo) => {
     await expect(section(page)).toHaveCount(0);
-    await page.locator('input[type="file"]').setInputFiles([svg('my photo.svg', 'red'), svg('My Photo.svg', 'blue')]);
+    await page.getByRole('region', {name: 'Add images'}).locator('input[type="file"]').setInputFiles([svg('my photo.svg', 'red'), svg('My Photo.svg', 'blue')]);
     await expect(names(page)).toHaveCount(2);
     const {name, data} = await download(page, 'Download zip');
     expect(name).toBe('slideshow.zip');

@@ -1,3 +1,4 @@
+import {describeChange} from './describe-change.js';
 import {setIn} from './document.js';
 
 /** Freeze a value and everything in it. Parts that are already frozen came from an earlier document, so are skipped. */
@@ -32,6 +33,11 @@ export class DocumentStore
     get canUndo() { return this.#past.length > 0; }
 
     get canRedo() { return this.#future.length > 0; }
+
+    /** What undo would undo, in a few words. */
+    get undoLabel() { return this.canUndo ? describeChange(this.#past.at(-1), this.#doc) : ''; }
+
+    get redoLabel() { return this.canRedo ? describeChange(this.#doc, this.#future.at(-1)) : ''; }
 
     /** Set the value at a path, or remove it with `undefined`. See `setIn()`, and `change()` for `options`. */
     set(path, value, options)

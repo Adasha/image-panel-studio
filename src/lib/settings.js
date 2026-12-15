@@ -38,7 +38,7 @@ const CHECKS = {
 const SPECIAL = ['transition', 'motion'];
 
 /** `transitionDuration` or `pause-on-hover` as words. */
-function words(name)
+export function words(name)
 {
     const text = name.replace(/([A-Z])/g, ' $1').replaceAll('-', ' ').toLowerCase();
     return text[0].toUpperCase() + text.slice(1);

@@ -158,7 +158,7 @@ test('moves the focal point with the arrow keys, and can turn off the panel’s'
 });
 
 test('shows how the focal point is cropped in other shapes', async ({page}) => {
-    await page.locator('input[type="file"]').setInputFiles(await photo(page, {}));
+    await page.getByRole('region', {name: 'Add images'}).locator('input[type="file"]').setInputFiles(await photo(page, {}));
     await page.getByRole('button', {name: 'Show lake.jpg'}).click();
     const tall = form(page).getByRole('figure').filter({hasText: '9:16'}).locator('img');
     const position = () => tall.evaluate(img => parseFloat(img.style.objectPosition));
@@ -173,7 +173,7 @@ test('shows how the focal point is cropped in other shapes', async ({page}) => {
 });
 
 test('reads details from an added file, and fills in the empty fields', async ({page}) => {
-    await page.locator('input[type="file"]').setInputFiles(await photo(page, {title: 'Lake', description: 'A lake at dawn'}));
+    await page.getByRole('region', {name: 'Add images'}).locator('input[type="file"]').setInputFiles(await photo(page, {title: 'Lake', description: 'A lake at dawn'}));
     await page.getByRole('button', {name: 'Show lake.jpg'}).click();
     await expect(form(page).getByText('In the file: A lake at dawn')).toBeVisible();
 

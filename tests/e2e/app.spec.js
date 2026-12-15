@@ -8,7 +8,7 @@ const svg = (name, color) => ({
 const FILES = [svg('a.svg', 'red'), svg('b.svg', 'green'), svg('c.svg', 'blue')];
 
 const names = page => page.getByRole('list', {name: 'Slides'}).locator('.name');
-const addFiles = (page, files = FILES) => page.locator('input[type="file"]').setInputFiles(files);
+const addFiles = (page, files = FILES) => page.getByRole('region', {name: 'Add images'}).locator('input[type="file"]').setInputFiles(files);
 const shown = page => page.locator('image-panel img').last();
 /** The document as last saved. */
 const saved = page => page.evaluate(() => new Promise(resolve => {

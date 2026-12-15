@@ -1,6 +1,7 @@
 import {AssetUrls} from './asset-urls.js';
 import {createDocument} from './document.js';
-import {addSlides, assetSrc} from './slides.js';
+import {OpenError, readProjectFile} from './project-file.js';
+import {addSlides, assetSrc, replaceSources} from './slides.js';
 import {claimProject, openStorage} from './storage.js';
 import {DocumentStore} from './store.svelte.js';
 
@@ -107,6 +108,68 @@ export class Project
         {
             this.#saving = false;
         }
+    }
+
+    /** Start again with an empty project. Undo brings the old one back. */
+    clear()
+    {
+        this.store.change(() => createDocument());
+    }
+
+    /**
+     * Replace the project with one from a file, in one undo step. Resolves to `problem`, why it couldn't be opened,
+     * and `warnings` about anything that was lost.
+     */
+    async openFile(file)
+    {
+        const failed = problem => ({problem: `“${file.name}” couldn’t be opened. ${problem}`, warnings: []});
+        let opened;
+        try
+        {
+            opened = await readProjectFile(file);
+        }
+        catch (error)
+        {
+            if (error instanceof OpenError) return failed(error.message);
+            throw error;
+        }
+        const {doc, images, dropped, missing} = opened;
+
+        // New ids, so that these can't replace images that undo could need
+        const sources = [];
+        const assets = {};
+        for (const [src, image] of images)
+        {
+            let size;
+            try
+            {
+                size = await measureFile(image);
+            }
+            catch
+            {
+                return failed(`“${image.name}” isn’t an image this browser can show.`);
+            }
+            const id = crypto.randomUUID();
+            try
+            {
+                await this.#storage?.saveAsset(id, image);
+            }
+            catch (error)
+            {
+                console.error(error);
+                return failed('Its images couldn’t be stored. The browser may be out of storage space.');
+            }
+            this.urls.add(id, image);
+            assets[id] = {filename: image.name, type: image.type, ...size};
+            sources.push([src, assetSrc(id)]);
+        }
+
+        this.store.change(() => ({...replaceSources(doc, sources), assets}));
+
+        const warnings = [];
+        if (dropped.length) warnings.push(`Left out settings that image-panel doesn’t have: ${dropped.join(', ')}.`);
+        if (missing.length) warnings.push(`These images aren’t in the file, so add them again: ${missing.join(', ')}.`);
+        return {problem: '', warnings};
     }
 
     /** Add image files as slides, in one undo step. Returns a message for each that couldn't be added. */
