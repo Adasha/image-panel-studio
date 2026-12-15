@@ -2,7 +2,7 @@
 
 A browser-based editor for [image-panel](https://github.com/Adasha/image-panel) slideshows. The aim is to add images, set up transitions, motion, focal points and timing, preview the result live, and export something you can drop into your own site.
 
-**Status:** early development. So far you can add, reorder and remove images, and change the settings of the panel and of each slide, with undo, a live preview and autosave in the browser. Slides have a focal point picker, and can take their details from the image file. There's no export yet.
+**Status:** early development. So far you can add, reorder and remove images, and change the settings of the panel and of each slide, with undo, a live preview and autosave in the browser. Slides have a focal point picker, and can take their details from the image file. Slideshows export as a zip with a working page, or as JSON with a snippet of HTML.
 
 It will run entirely in the browser, with no accounts or backend.
 

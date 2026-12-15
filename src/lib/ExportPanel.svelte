@@ -1,0 +1,181 @@
+<script>
+    import Field from './Field.svelte';
+    import TextField from './TextField.svelte';
+    import {makeBundle} from './bundle.js';
+    import {basePath, CONFIG_NAME, DEFAULT_FOLDER, DEFAULT_LABEL, exportConfig, exportSnippet, nameFiles, toJson} from './export.js';
+    import {validateConfig} from './validation.js';
+
+    let {project} = $props();
+
+    const id = $props.id();
+    const store = $derived(project.store);
+    const doc = $derived(store.doc);
+    const label = $derived(doc.editor.export?.label ?? DEFAULT_LABEL);
+    const folder = $derived(doc.editor.export?.folder ?? DEFAULT_FOLDER);
+
+    const names = $derived(nameFiles(doc).names);
+    const config = $derived(exportConfig(doc, names, folder));
+    const json = $derived(toJson(config));
+    const snippet = $derived(exportSnippet(doc, label));
+    const invalid = $derived(validateConfig(config).length > 0);
+
+    let working = $state(false);
+    let status = $state('');
+    let problem = $state('');
+    let linked = $state.raw([]);
+
+    const set = (name, value) => store.set(['editor', 'export', name], value);
+
+    function setFolder(text)
+    {
+        const path = basePath(text);
+        set('folder', path === DEFAULT_FOLDER ? undefined : path);
+    }
+
+    function begin()
+    {
+        status = '';
+        problem = '';
+        linked = [];
+    }
+
+    function save(blob, filename)
+    {
+        const url = URL.createObjectURL(blob);
+        Object.assign(document.createElement('a'), {href: url, download: filename}).click();
+        // Some browsers start the download a little later
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+
+    function saveJson()
+    {
+        begin();
+        save(new Blob([json], {type: 'application/json'}), CONFIG_NAME);
+    }
+
+    async function saveZip()
+    {
+        begin();
+        working = true;
+        try
+        {
+            const bundle = await makeBundle(doc, project.urls, label);
+            save(bundle.blob, 'slideshow.zip');
+            linked = bundle.linked;
+            status = 'The zip is ready.';
+        }
+        catch (error)
+        {
+            console.error(error);
+            problem = 'The zip couldn’t be made, because one of the images couldn’t be read.';
+        }
+        finally
+        {
+            working = false;
+        }
+    }
+
+    async function copy(text, name)
+    {
+        begin();
+        try
+        {
+            await navigator.clipboard.writeText(text);
+            status = `${name} copied.`;
+        }
+        catch
+        {
+            problem = 'The browser didn’t allow copying. Select the text and copy it instead.';
+        }
+    }
+</script>
+
+<section aria-label="Export">
+    {#if invalid}
+        <p role="alert">The config isn’t valid, so it can’t be exported yet.</p>
+    {/if}
+    <Field id="{id}-label" label="Label" hint="What screen readers call the slideshow.">
+        <TextField id="{id}-label" value={label} onchange={text => set('label', text || undefined)} />
+    </Field>
+
+    <h3>Zip</h3>
+    <p>A page you can open straight away, with the images and the config.</p>
+    <p><button type="button" disabled={invalid || working} onclick={saveZip}>Download zip</button></p>
+
+    <h3>JSON and HTML</h3>
+    <p>For a site you already have. Upload the config, then paste the HTML into your page.</p>
+    {#if names.size}
+        <Field id="{id}-folder" label="Image folder" hint="Where the images will be: a path from the JSON file, or a URL.">
+            <TextField
+                id="{id}-folder"
+                value={folder}
+                placeholder="The same folder"
+                onchange={setFolder}
+            />
+        </Field>
+        <details>
+            <summary>Images to upload ({names.size})</summary>
+            <ul>
+                {#each names as [src, name] (src)}
+                    <li>{name}</li>
+                {/each}
+            </ul>
+            <p>The zip has them all, with these names.</p>
+        </details>
+    {/if}
+    <p>
+        <button type="button" disabled={invalid} onclick={saveJson}>Download JSON</button>
+        <button type="button" disabled={invalid} onclick={() => copy(json, 'JSON')}>Copy JSON</button>
+        <button type="button" onclick={() => copy(snippet, 'HTML')}>Copy HTML</button>
+    </p>
+    <!-- Focusable, so they can be scrolled with the keyboard -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <pre tabindex="0" role="region" aria-label="HTML">{snippet}</pre>
+    <details>
+        <summary>Show the JSON</summary>
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <pre tabindex="0" role="region" aria-label="JSON">{json}</pre>
+    </details>
+
+    <p role="status">{working ? 'Making the zip…' : status}</p>
+    {#if linked.length}
+        <p>These images aren’t in the zip, so the slideshow loads them from their own sites:</p>
+        <ul>
+            {#each linked as src (src)}
+                <li>{src}</li>
+            {/each}
+        </ul>
+    {/if}
+    {#if problem}
+        <p role="alert">{problem}</p>
+    {/if}
+</section>
+
+<style>
+    section {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.75rem;
+    }
+
+    h3,
+    p {
+        margin: 0;
+    }
+
+    ul {
+        margin: 0.5rem 0;
+        padding-inline-start: 1.25rem;
+        overflow-wrap: anywhere;
+    }
+
+    pre {
+        max-height: 16rem;
+        margin: 0;
+        padding: 0.5rem;
+        overflow: auto;
+        border-radius: 0.25rem;
+        background: color-mix(in srgb, CanvasText 8%, Canvas);
+        font-size: 0.8em;
+    }
+</style>
