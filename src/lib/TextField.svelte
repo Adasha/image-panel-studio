@@ -76,11 +76,13 @@
     }
 
     [aria-invalid] {
-        outline: 2px solid light-dark(#b3261e, #f2b8b5);
+        border-color: var(--danger);
+        box-shadow: 0 0 0 1px var(--danger);
     }
 
     p {
-        margin: 0.25rem 0 0;
-        color: light-dark(#b3261e, #f2b8b5);
+        margin-top: 0.25rem;
+        color: var(--danger);
+        font-size: 0.8125rem;
     }
 </style>

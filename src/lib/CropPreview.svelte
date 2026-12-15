@@ -36,7 +36,8 @@
 <style>
     figure {
         margin: 0;
-        font-size: 0.8em;
+        color: var(--muted);
+        font-size: 0.75rem;
         text-align: center;
     }
 
@@ -46,7 +47,7 @@
         aspect-ratio: var(--ratio);
         overflow: hidden;
         border-radius: 0.25rem;
-        background: color-mix(in srgb, CanvasText 10%, Canvas);
+        background: var(--stage);
     }
 
     img {

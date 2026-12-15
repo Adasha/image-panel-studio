@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {openTab} from './helpers.js';
 
 const form = page => page.getByRole('form', {name: 'Slide settings'});
 const field = (page, label) => form(page).getByLabel(label, {exact: true});
@@ -47,7 +48,9 @@ test('inherits from the panel, with a value of its own or off instead', async ({
     const fit = field(page, 'Fit');
     await expect(fit).toHaveValue('');
     await expect(fit.locator('option:checked')).toHaveText('Inherit (cover)');
+    await openTab(page, 'Panel');
     await panelField(page, 'Fit').selectOption('contain');
+    await openTab(page, 'Slide');
     await expect(fit.locator('option:checked')).toHaveText('Inherit (contain)');
 
     // The panel's default is still a value for a slide
@@ -75,7 +78,7 @@ test('inherits from the panel, with a value of its own or off instead', async ({
 test('edits the chosen slide, and brings the preview back to it', async ({page}) => {
     await page.getByRole('button', {name: 'Show dusk.svg'}).click();
     await showing(page).toBe(1);
-    await expect(page.getByRole('heading', {name: 'Slide settings: dusk.svg'})).toBeVisible();
+    await expect(page.getByRole('heading', {level: 2, name: 'dusk.svg'})).toBeVisible();
     await expect(field(page, 'Transition')).toHaveValue('wipe');
 
     await page.locator('image-panel').evaluate(panel => panel.goTo(0));
@@ -87,9 +90,9 @@ test('edits the chosen slide, and brings the preview back to it', async ({page})
 
     // It's still the slide being edited after it moves
     await page.getByRole('button', {name: 'Move dusk.svg up'}).click();
-    await expect(page.getByRole('heading', {name: 'Slide settings: dusk.svg'})).toBeVisible();
+    await expect(page.getByRole('heading', {level: 2, name: 'dusk.svg'})).toBeVisible();
     await page.getByRole('button', {name: 'Remove dusk.svg'}).click();
-    await expect(page.getByRole('heading', {name: 'Slide settings: dawn.svg'})).toBeVisible();
+    await expect(page.getByRole('heading', {level: 2, name: 'dawn.svg'})).toBeVisible();
     await page.getByRole('button', {name: 'Remove dawn.svg'}).click();
     await expect(form(page)).toHaveCount(0);
 });
@@ -97,7 +100,7 @@ test('edits the chosen slide, and brings the preview back to it', async ({page})
 test('choosing another slide straight from a text field saves it and still counts', async ({page}) => {
     await field(page, 'Title').fill('Sunrise');
     await page.getByRole('button', {name: 'Show dusk.svg'}).click();
-    await expect(page.getByRole('heading', {name: 'Slide settings: dusk.svg'})).toBeVisible();
+    await expect(page.getByRole('heading', {level: 2, name: 'dusk.svg'})).toBeVisible();
     await slide(page, 0, 'title').toBe('Sunrise');
     await slide(page, 1, 'title').toBeUndefined();
     await expect(field(page, 'Title')).toHaveValue('');
@@ -140,8 +143,10 @@ test('picks a focal point by pointer, in one undo step', async ({page}) => {
 });
 
 test('moves the focal point with the arrow keys, and can turn off the panel’s', async ({page}) => {
+    await openTab(page, 'Panel');
     await panelField(page, 'Focal point').fill('30% 20%');
     await panelField(page, 'Focal point').press('Enter');
+    await openTab(page, 'Slide');
     const choice = field(page, 'Focal point');
     await expect(choice.locator('option:checked')).toHaveText('Inherit (30% 20%)');
 
@@ -179,7 +184,9 @@ test('reads details from an added file, and fills in the empty fields', async ({
 
     // Visitors only get them with the panel's metadata setting on
     await expect(field(page, 'Title')).not.toHaveAttribute('placeholder');
+    await openTab(page, 'Panel');
     await panelField(page, 'Metadata').check();
+    await openTab(page, 'Slide');
     await expect(field(page, 'Title')).toHaveAttribute('placeholder', 'Lake');
     await expect(field(page, 'Alt text')).toHaveAttribute('placeholder', 'Lake');
 

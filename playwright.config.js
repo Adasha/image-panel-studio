@@ -10,6 +10,7 @@ export default defineConfig({
     webServer: {
         // Vite only allows one dev server per project unless told otherwise, and one may be open already
         command: 'npm run dev -- --host 127.0.0.1 --port 5183 --strictPort --bypass-lock',
+        env: {NO_WATCH: '1'},
         url: baseURL,
         reuseExistingServer: !process.env.CI,
     },

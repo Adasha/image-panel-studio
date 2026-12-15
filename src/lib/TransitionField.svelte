@@ -82,7 +82,8 @@
 <style>
     .options {
         display: grid;
-        gap: 0.5rem;
-        padding-inline-start: 1rem;
+        gap: 0.75rem;
+        padding: 0.25rem 0 0.25rem 0.75rem;
+        border-inline-start: 2px solid var(--line);
     }
 </style>

@@ -88,12 +88,12 @@
 
 <section aria-label="Export">
     {#if invalid}
-        <p role="alert">The config isn’t valid, so it can’t be exported yet.</p>
+        <p class="message" role="alert">The config isn’t valid, so it can’t be exported yet.</p>
     {/if}
     <Field id="{id}-label" label="Label" hint="What screen readers call the slideshow.">
         <TextField id="{id}-label" value={label} onchange={text => set('label', text || undefined)} />
     </Field>
-    <Field id="{id}-shape" label="Shape" hint="For the panel on your page. It can be changed there with CSS.">
+    <Field compact id="{id}-shape" label="Shape" hint="For the panel on your page. It can be changed there with CSS.">
         <select
             id="{id}-shape"
             aria-describedby="{id}-shape-hint"
@@ -108,7 +108,7 @@
 
     <h3>Zip</h3>
     <p>A page you can open straight away, with the images and the config.</p>
-    <p><button type="button" disabled={invalid || working} onclick={saveZip}>Download zip</button></p>
+    <p><button type="button" class="primary" disabled={invalid || working} onclick={saveZip}>Download zip</button></p>
 
     <h3>For a site you already have</h3>
     {#if names.size}
@@ -132,7 +132,7 @@
     {/if}
     <h4>JSON and HTML</h4>
     <p>Upload the JSON file, then paste the HTML into your page. The slideshow can be updated without changing the page.</p>
-    <p>
+    <p class="buttons">
         <button type="button" disabled={invalid} onclick={saveJson}>Download JSON</button>
         <button type="button" disabled={invalid} onclick={() => copy(json, 'JSON')}>Copy JSON</button>
         <button type="button" onclick={() => copy(snippet, 'HTML')}>Copy HTML</button>
@@ -168,7 +168,7 @@
         </ul>
     {/if}
     {#if problem}
-        <p role="alert">{problem}</p>
+        <p class="message" role="alert">{problem}</p>
     {/if}
 </section>
 
@@ -177,12 +177,23 @@
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: 0.75rem;
+        padding: 1rem;
     }
 
-    h3,
-    h4,
-    p {
-        margin: 0;
+    h3 {
+        margin-top: 0.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--line);
+    }
+
+    h4 {
+        margin-top: 0.5rem;
+    }
+
+    .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.375rem;
     }
 
     ul {
@@ -194,10 +205,20 @@
     pre {
         max-height: 16rem;
         margin: 0;
-        padding: 0.5rem;
+        padding: 0.625rem;
         overflow: auto;
-        border-radius: 0.25rem;
-        background: color-mix(in srgb, CanvasText 8%, Canvas);
-        font-size: 0.8em;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--sunken);
+        font: 0.75rem/1.5 var(--mono);
+    }
+
+    details pre {
+        margin-top: 0.5rem;
+    }
+
+    /* Takes up no room, but isn't hidden, or screen readers could miss the next message */
+    [role='status']:empty {
+        margin-top: -0.75rem;
     }
 </style>

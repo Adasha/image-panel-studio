@@ -69,9 +69,9 @@
 
 <section class:over aria-label="Add images">
     <input bind:this={input} type="file" accept="image/*" multiple hidden onchange={pick}>
-    <p>
-        <button type="button" onclick={() => input.click()}>Choose images…</button>
-        or drop them anywhere on the page
+    <p class="pick">
+        <button type="button" class="primary" onclick={() => input.click()}>Choose images…</button>
+        <span class="hint">or drop them anywhere</span>
     </p>
     <form onsubmit={submit}>
         <label for="image-url">Image URL</label>
@@ -80,7 +80,7 @@
     </form>
     <p role="status">{adding ? 'Adding…' : ''}</p>
     {#if problems.length}
-        <ul role="alert">
+        <ul class="message" role="alert">
             {#each problems as problem, index (index)}
                 <li>{problem}</li>
             {/each}
@@ -90,23 +90,31 @@
 
 <style>
     section {
-        margin-bottom: 0.75rem;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.75rem;
+        margin: 0 0.75rem 0.75rem;
         padding: 0.75rem;
-        border: 2px dashed color-mix(in srgb, CanvasText 30%, Canvas);
-        border-radius: 0.5rem;
+        border: 1px dashed var(--control);
+        border-radius: var(--radius);
     }
 
     .over {
-        border-color: Highlight;
-        background: color-mix(in srgb, Highlight 15%, Canvas);
+        border: 1px solid var(--accent);
+        background: var(--accent-soft);
+        box-shadow: 0 0 0 2px var(--accent);
     }
 
-    p {
-        margin: 0 0 0.75rem;
+    .pick {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem 0.5rem;
     }
 
-    [role='status'] {
-        margin: 0;
+    /* Takes up no room, but isn't hidden, or screen readers could miss the next message */
+    [role='status']:empty {
+        margin-top: -0.75rem;
     }
 
     form {
@@ -117,11 +125,11 @@
 
     label {
         grid-column: 1 / -1;
+        font-weight: 550;
     }
 
     ul {
-        margin: 0.5rem 0 0;
-        padding-inline-start: 1.25rem;
-        overflow-wrap: anywhere;
+        margin: 0;
+        padding-inline-start: 1.5rem;
     }
 </style>

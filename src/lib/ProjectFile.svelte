@@ -65,12 +65,12 @@
     <button type="button" disabled={!!working} onclick={startNew}>New</button>
     <button type="button" disabled={!!working} onclick={() => input.click()}>Open…</button>
     <button type="button" disabled={!!working} onclick={save}>Save to a file</button>
-    <span role="status">{working || status}</span>
+    <span class="hint" role="status">{working || status}</span>
     {#if problem}
-        <p role="alert">{problem}</p>
+        <p class="message" role="alert">{problem}</p>
     {/if}
     {#if warnings.length}
-        <ul role="alert">
+        <ul class="message" role="alert">
             {#each warnings as warning, index (index)}
                 <li>{warning}</li>
             {/each}
@@ -80,17 +80,22 @@
 
 <style>
     section {
-        margin-bottom: 1rem;
-    }
-
-    span {
-        margin-inline-start: 0.5rem;
-        font-size: 0.85em;
+        display: flex;
+        flex: 1;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.375rem;
+        min-width: min(100%, 16rem);
     }
 
     p,
     ul {
-        margin: 0.5rem 0 0;
-        overflow-wrap: anywhere;
+        box-sizing: border-box;
+        width: 100%;
+        margin: 0.25rem 0 0;
+    }
+
+    ul {
+        padding-inline-start: 1.75rem;
     }
 </style>

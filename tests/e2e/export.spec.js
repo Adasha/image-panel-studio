@@ -3,6 +3,7 @@ import {dirname, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {expect, test} from '@playwright/test';
 import {strFromU8, unzipSync} from 'fflate';
+import {openTab} from './helpers.js';
 
 const svg = (name, color) => ({
     name,
@@ -14,6 +15,7 @@ const names = page => page.getByRole('list', {name: 'Slides'}).locator('.name');
 
 async function download(page, name)
 {
+    await openTab(page, 'Export');
     const waiting = page.waitForEvent('download');
     await section(page).getByRole('button', {name}).click();
     const file = await waiting;
@@ -88,7 +90,9 @@ test('downloads and copies the JSON and HTML', async ({page}) => {
         navigator.clipboard.writeText = async text => { window.copied = text; };
     });
     await page.getByRole('button', {name: 'samples'}).click();
+    await openTab(page, 'Panel');
     await page.getByRole('form', {name: 'Panel settings'}).getByLabel('Keyboard', {exact: true}).check();
+    await openTab(page, 'Export');
     await section(page).getByLabel('Label', {exact: true}).fill('Hills');
     await section(page).getByLabel('Label', {exact: true}).press('Enter');
     await section(page).getByLabel('Image folder').fill('/media');
@@ -115,6 +119,7 @@ test('says when copying is not allowed', async ({page}) => {
         navigator.clipboard.writeText = () => Promise.reject(new Error('Not allowed'));
     });
     await page.getByRole('button', {name: 'samples'}).click();
+    await openTab(page, 'Export');
     await section(page).getByRole('button', {name: 'Copy HTML'}).click();
     await expect(section(page).getByRole('alert')).toContainText('Select the text');
 });

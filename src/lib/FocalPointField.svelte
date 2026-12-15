@@ -100,7 +100,7 @@
             {onkeydown}
         ></button>
     </div>
-    <p id="{id}-help">Click or drag on the image, or move the marker with the arrow keys.</p>
+    <p id="{id}-help" class="hint">Click or drag on the image, or move the marker with the arrow keys.</p>
     <div class="crops">
         {#each SHAPES as shape (shape)}
             <CropPreview {src} label={shape} ratio={cssRatio(shape)} {look} {point} {range} />
@@ -129,12 +129,14 @@
         max-height: 16rem;
         min-width: 2rem;
         min-height: 2rem;
+        border-radius: 0.25rem;
     }
 
     button {
         position: absolute;
         width: 1.5rem;
         height: 1.5rem;
+        min-height: 0;
         padding: 0;
         border: 3px solid white;
         border-radius: 50%;
@@ -145,7 +147,7 @@
     }
 
     button:focus-visible {
-        outline: 3px solid Highlight;
+        outline: 3px solid var(--accent);
         outline-offset: 3px;
     }
 
@@ -155,12 +157,6 @@
 
     .unset:not(:focus-visible) {
         opacity: 0.4;
-    }
-
-    p {
-        margin: 0;
-        font-size: 0.85em;
-        opacity: 0.75;
     }
 
     .crops {

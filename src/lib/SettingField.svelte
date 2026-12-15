@@ -24,6 +24,7 @@
     label={setting.label}
     hint={setting.hint}
     inline={setting.kind === 'boolean'}
+    compact={['number', 'choice'].includes(setting.kind)}
     onreset={value === undefined ? undefined : () => onchange(undefined)}
 >
     {#if setting.kind === 'boolean'}

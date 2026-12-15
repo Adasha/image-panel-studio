@@ -92,6 +92,11 @@ export const attributeSettings = list(schema['x-attributeOnly'], ['editor', 'att
 // Where the schema's own words are about writing JSON
 const SLIDE_WORDING = {
     alt: {label: 'Alt text', hint: 'Describes the image for people who can’t see it. Falls back to the title.'},
+    // The form has one note for all of these
+    title: {hint: ''},
+    description: {hint: ''},
+    creator: {hint: ''},
+    copyright: {hint: ''},
     focalPoint: {hint: 'The part of the image that matters, kept in view when it’s cropped.'},
     motion: {hint: 'A slow pan or zoom while the slide is on screen.'},
 };
@@ -111,20 +116,33 @@ const slideSettings = Object.entries(schema.$defs.slide.anyOf.find(isObject).pro
         ...SLIDE_WORDING[name],
     }));
 
-const GROUPS = {
+/** Sort settings into named groups. Any that aren't listed, such as ones new to the schema, go in the last. */
+function group(settings, groups)
+{
+    const listed = Object.values(groups).flat();
+    return [
+        ...Object.entries(groups).map(([name, names]) => ({
+            name,
+            settings: names.map(name => settings.find(setting => setting.name === name)).filter(Boolean),
+        })),
+        {name: 'Advanced', settings: settings.filter(({name}) => !listed.includes(name))},
+    ];
+}
+
+/** The slide fields in groups, as `{name, settings}`. */
+export const slideGroups = group(slideSettings, {
     Details: ['alt', 'title', 'description', 'creator', 'copyright'],
     Image: ['fit', 'position', 'focalPoint', 'focalRange', 'flip', 'transform', 'clip'],
     Playback: ['transition', 'transitionEasing', 'motion'],
-};
+});
 
-/** The slide fields in groups, as `{name, settings}`. Any the groups don't list, such as new ones, go in the last. */
-export const slideGroups = [
-    ...Object.entries(GROUPS).map(([name, names]) => ({
-        name,
-        settings: names.map(name => slideSettings.find(setting => setting.name === name)).filter(Boolean),
-    })),
-    {name: 'Advanced', settings: slideSettings.filter(({name}) => !Object.values(GROUPS).flat().includes(name))},
-];
+/** The panel's settings in groups, as `{name, settings}`. */
+export const panelGroups = group(panelSettings, {
+    Playback: ['autoplay', 'loop', 'shuffle', 'interval', 'startIndex'],
+    'Transition and motion': ['transition', 'transitionDuration', 'transitionEasing', 'motion'],
+    Image: ['fit', 'fillPanel', 'position', 'focalPoint', 'focalRange'],
+    Details: ['metadata'],
+});
 
 /** What a slide gets when it doesn't set a field: the panel's setting, or that setting's default. */
 export const inheritedValue = (config, {inherits}) =>

@@ -49,6 +49,8 @@
         padding: 0.75rem;
         border: 0;
         border-radius: 0.5rem;
+        background: var(--surface);
+        color: var(--text);
     }
 
     dialog::backdrop {

@@ -1,6 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {expect, test} from '@playwright/test';
+import {openTab} from './helpers.js';
 
 const editing = page => page.getByLabel('Slideshow preview');
 const exporting = page => page.getByRole('region', {name: 'Export'});
@@ -18,11 +19,14 @@ test.beforeEach(async ({page}) => {
 
 test('trying a preview shape leaves the project alone, and the export’s shape sets both', async ({page}) => {
     const preview = page.getByLabel('Preview shape');
+    await openTab(page, 'Export');
     await preview.selectOption('9:16');
     await expect.poll(() => shapeOf(editing(page))).toBeCloseTo(9 / 16, 1);
     const html = exporting(page).getByRole('region', {name: 'HTML', exact: true});
     await expect(html).toContainText('aspect-ratio: 16 / 9');
+    await openTab(page, 'Panel');
     await settings(page).getByLabel('Loop', {exact: true}).uncheck();
+    await openTab(page, 'Export');
     await expect(preview).toHaveValue('9:16');
 
     await exporting(page).getByLabel('Shape').selectOption('4:3');
@@ -34,6 +38,7 @@ test('trying a preview shape leaves the project alone, and the export’s shape 
 });
 
 test('the visitor preview has the settings the editing one leaves out', async ({page}) => {
+    await openTab(page, 'Panel');
     const start = settings(page).getByLabel('Start index', {exact: true});
     await start.fill('1');
     await start.press('Enter');
@@ -60,9 +65,11 @@ test('the visitor preview has the settings the editing one leaves out', async ({
 for (const scripted of [false, true])
 {
     test(`inline HTML works in a page${scripted ? ', with a script for custom motion' : ', and shows the first image without JavaScript'}`, async ({page, browser, baseURL}, testInfo) => {
+        await openTab(page, 'Panel');
         if (scripted) await settings(page).getByLabel('Motion', {exact: true}).selectOption('Pan left');
         await settings(page).getByLabel('Interval', {exact: true}).fill('5000');
         await settings(page).getByLabel('Interval', {exact: true}).press('Enter');
+        await openTab(page, 'Export');
         await exporting(page).getByLabel('Image folder').fill('/samples');
         await exporting(page).getByLabel('Image folder').press('Enter');
         await exporting(page).getByText('Show the inline HTML').click();
