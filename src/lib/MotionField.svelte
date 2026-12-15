@@ -1,17 +1,18 @@
 <script>
     import Field from './Field.svelte';
     import TextField from './TextField.svelte';
-    import {formatMotion, motionPresets, parseMotion, presetName} from './motions.js';
+    import {describeMotion, formatMotion, motionPresets, parseMotion, presetName} from './motions.js';
     import {checkEasing, checkOrigin, checkTransform} from './settings.js';
 
-    let {id, value, onchange} = $props();
+    /** With `inherited`, the value used when there's none of its own, the field can also be left to inherit. */
+    let {id, value, inherited, onchange} = $props();
 
     // Shows the fields for a preset's values, so it can be used as a starting point
     let customising = $state(false);
 
     const isSpec = $derived(value !== null && typeof value === 'object');
     const choice = $derived.by(() => {
-        if (!isSpec) return value || 'none';
+        if (!isSpec) return inherited !== undefined && value === '' ? '' : value || 'none';
         return (!customising && presetName(value)) || 'custom';
     });
     const parts = $derived(isSpec ? parseMotion(value) : null);
@@ -34,6 +35,9 @@
 </script>
 
 <select {id} aria-describedby="{id}-hint" value={choice} onchange={choose}>
+    {#if inherited !== undefined}
+        <option value="">Inherit ({describeMotion(inherited)})</option>
+    {/if}
     <option value="none">None</option>
     <option value="random">Random</option>
     {#each Object.keys(motionPresets) as preset (preset)}

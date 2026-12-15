@@ -1,12 +1,15 @@
 <script>
+    import {tick, untrack} from 'svelte';
     import {prefersReducedMotion} from 'svelte/motion';
     import AddImages from './lib/AddImages.svelte';
     import PanelSettings from './lib/PanelSettings.svelte';
     import Preview from './lib/Preview.svelte';
     import SlideList from './lib/SlideList.svelte';
+    import SlideSettings from './lib/SlideSettings.svelte';
     import UndoRedo from './lib/UndoRedo.svelte';
     import {createDocument} from './lib/document.js';
     import {sampleConfig} from './lib/sample.js';
+    import {followSlide, slideName} from './lib/slides.js';
     import {validateConfig} from './lib/validation.js';
 
     let {project} = $props();
@@ -18,6 +21,31 @@
 
     let preview = $state();
     let current = $state(0);
+
+    // The slide being edited. The preview can play on past it, so it isn't always the one on screen
+    let selected = $state(0);
+    const slide = $derived(config.slides[selected]);
+
+    let lastSlides = [];
+    $effect.pre(() => {
+        const {slides} = config;
+        selected = followSlide(lastSlides, slides, untrack(() => selected));
+        lastSlides = slides;
+    });
+
+    function select(index)
+    {
+        selected = index;
+        preview.show(index);
+    }
+
+    /** Bring the edited slide back to the preview, once it has the edit. */
+    async function showEdit()
+    {
+        const index = selected;
+        await tick();
+        if (index !== current) preview?.show(index);
+    }
 
     $effect(() => {
         // Read here, because save() doesn't always get as far as reading it
@@ -65,8 +93,17 @@
             <details open>
                 <summary><h2>Slides</h2></summary>
                 <AddImages {project} />
-                <SlideList {project} {current} onselect={index => preview.show(index)} />
+                <SlideList {project} {current} {selected} onselect={select} />
             </details>
+            {#if slide}
+                <details open>
+                    <summary><h2>Slide settings: {slideName(store.doc, slide)}</h2></summary>
+                    <!-- A new form for each slide, so nothing half-typed is carried over -->
+                    {#key `${selected} ${slide.src}`}
+                        <SlideSettings {project} index={selected} onedit={showEdit} />
+                    {/key}
+                </details>
+            {/if}
             <details open>
                 <summary><h2>Panel settings</h2></summary>
                 <PanelSettings {store} />
@@ -103,6 +140,7 @@
 
     summary h2 {
         display: inline;
+        overflow-wrap: anywhere;
     }
 
     .columns {

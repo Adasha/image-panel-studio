@@ -1,11 +1,16 @@
 <script>
     import Field from './Field.svelte';
     import TextField from './TextField.svelte';
-    import {directionsFor, formatTransition, hasOption, isFeather, parseTransition, transitionTypes} from './transitions.js';
+    import {describeTransition, directionsFor, formatTransition, hasOption, isFeather, parseTransition, transitionTypes} from './transitions.js';
 
-    let {id, value, onchange} = $props();
+    /** With `inherited`, the value used when there's none of its own, the field can also be left to inherit. */
+    let {id, value, inherited, onchange} = $props();
 
+    const inherits = $derived(inherited !== undefined && value === '');
     const parts = $derived(parseTransition(value));
+
+    // An empty choice goes back to inheriting
+    const choose = type => type ? set({type}) : onchange('');
 
     const set = (changes, options) => onchange(formatTransition({...parts, ...changes}), options);
 
@@ -28,7 +33,10 @@
     }
 </script>
 
-<select {id} aria-describedby="{id}-hint" value={parts.type} onchange={event => set({type: event.currentTarget.value})}>
+<select {id} aria-describedby="{id}-hint" value={inherits ? '' : parts.type} onchange={event => choose(event.currentTarget.value)}>
+    {#if inherited !== undefined}
+        <option value="">Inherit ({describeTransition(inherited)})</option>
+    {/if}
     {#each transitionTypes as type (type)}
         <option value={type}>{title(type)}</option>
     {/each}

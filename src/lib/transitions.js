@@ -43,6 +43,9 @@ export function parseTransition(value)
     return parts;
 }
 
+/** A transition in a few words. */
+export const describeTransition = value => parseTransition(value).type === 'none' ? 'None' : value.trim();
+
 /** The string for a transition's parts, leaving out any its type doesn't have. */
 export function formatTransition({type, direction, feather, color})
 {

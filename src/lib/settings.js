@@ -2,7 +2,7 @@ import {parseFocalPoint, parseFocalRange} from 'image-panel/authoring';
 import schema from 'image-panel/schema.json';
 
 /**
- * The panel's settings, as listed in image-panel's schema. New plain settings (an on/off, a number, text or
+ * The settings of the panel and its slides, as listed in image-panel's schema. New plain settings (an on/off, a number, text or
  * a choice) get a field without any changes here. New types with a grammar of their own need a `kind`.
  */
 
@@ -31,6 +31,8 @@ const CHECKS = {
     focalPoint: text => text === 'none' || parseFocalPoint(text) ? '' : 'Enter keywords or percentages, such as 50% 30%, or none.',
     focalRange: text => parseFocalRange(text) ? '' : 'Enter one or two percentages, such as 40% 10%.',
     easing: checkEasing,
+    transform: checkTransform,
+    clip: supports('clip-path', 'Enter a CSS clip path, such as inset(5% round 8px).'),
 };
 
 const SPECIAL = ['transition', 'motion'];
@@ -74,7 +76,7 @@ export function describeSetting(name, property, path)
     {
         return {...setting, kind: 'number', minimum: definition.minimum, check: checkNumber(definition)};
     }
-    return {...setting, kind: 'text', check: CHECKS[type] ?? (() => ''), suggestions: definition.examples ?? []};
+    return {...setting, kind: 'text', check: CHECKS[type ?? name] ?? (() => ''), suggestions: definition.examples ?? []};
 }
 
 const list = (properties, path) => Object.entries(properties)
@@ -86,3 +88,44 @@ export const panelSettings = list(schema.$defs.config.properties, ['config']);
 
 /** Options that only exist as HTML attributes, so they can't be in the config. */
 export const attributeSettings = list(schema['x-attributeOnly'], ['editor', 'attributes']);
+
+// Where the schema's own words are about writing JSON
+const SLIDE_WORDING = {
+    alt: {label: 'Alt text', hint: 'Describes the image for people who can’t see it. Falls back to the title.'},
+    focalPoint: {hint: 'The part of the image that matters, kept in view when it’s cropped.'},
+    motion: {hint: 'A slow pan or zoom while the slide is on screen.'},
+};
+
+const isObject = ({type}) => type === 'object';
+
+/**
+ * Fields a slide can have. `path` is within the slide. Those with `inherits` use that panel setting when they're
+ * left out. None has a default, because a slide can need the usual value when its panel has another.
+ */
+const slideSettings = Object.entries(schema.$defs.slide.anyOf.find(isObject).properties)
+    .filter(([name]) => !NOT_SETTINGS.includes(name))
+    .map(([name, property]) => ({
+        ...describeSetting(name, property, [name]),
+        default: undefined,
+        inherits: property['x-inherits'],
+        ...SLIDE_WORDING[name],
+    }));
+
+const GROUPS = {
+    Details: ['alt', 'title', 'description', 'creator', 'copyright'],
+    Image: ['fit', 'position', 'focalPoint', 'focalRange', 'flip', 'transform', 'clip'],
+    Playback: ['transition', 'transitionEasing', 'motion'],
+};
+
+/** The slide fields in groups, as `{name, settings}`. Any the groups don't list, such as new ones, go in the last. */
+export const slideGroups = [
+    ...Object.entries(GROUPS).map(([name, names]) => ({
+        name,
+        settings: names.map(name => slideSettings.find(setting => setting.name === name)).filter(Boolean),
+    })),
+    {name: 'Advanced', settings: slideSettings.filter(({name}) => !Object.values(GROUPS).flat().includes(name))},
+];
+
+/** What a slide gets when it doesn't set a field: the panel's setting, or that setting's default. */
+export const inheritedValue = (config, {inherits}) =>
+    config[inherits] ?? panelSettings.find(({name}) => name === inherits)?.default ?? '';

@@ -1,7 +1,9 @@
+import schema from 'image-panel/schema.json';
 import {describe, expect, test} from 'vitest';
-import {formatMotion, motionPresets, parseMotion, presetName} from '../../src/lib/motions.js';
-import {attributeSettings, describeSetting, panelSettings} from '../../src/lib/settings.js';
-import {directionsFor, formatTransition, parseTransition} from '../../src/lib/transitions.js';
+import {focalPosition, formatFocalPoint} from '../../src/lib/focal-point.js';
+import {describeMotion, formatMotion, motionPresets, parseMotion, presetName} from '../../src/lib/motions.js';
+import {attributeSettings, describeSetting, inheritedValue, panelSettings, slideGroups} from '../../src/lib/settings.js';
+import {describeTransition, directionsFor, formatTransition, parseTransition} from '../../src/lib/transitions.js';
 import {validateConfig} from '../../src/lib/validation.js';
 
 const find = name => [...panelSettings, ...attributeSettings].find(setting => setting.name === name);
@@ -72,4 +74,39 @@ describe('motions', () => {
         const motion = {keyframes: ['scale(1)', null, 'scale(2)'], easing: 'ease-in', origin: 'top left'};
         expect(formatMotion(parseMotion(motion))).toEqual({...motion, keyframes: ['scale(1)', '', 'scale(2)']});
     });
+
+    test('are described in a word or two', () => {
+        const described = [undefined, false, 'none', 'random', motionPresets['Pan left'], ['scale(1)', 'scale(3)']].map(describeMotion);
+        expect(described).toEqual(['None', 'None', 'None', 'Random', 'Pan left', 'Custom']);
+        expect([false, 'cut', 'wipe left'].map(describeTransition)).toEqual(['None', 'None', 'wipe left']);
+    });
+});
+
+describe('slide settings', () => {
+    const all = slideGroups.flatMap(group => group.settings);
+    const findSlide = name => all.find(setting => setting.name === name);
+
+    test('include every field in the schema once, apart from src', () => {
+        const fields = Object.keys(schema.$defs.slide.anyOf[1].properties).filter(name => name !== 'src');
+        expect(all.map(({name}) => name).toSorted()).toEqual(fields.toSorted());
+    });
+
+    test('know what they inherit, and have no default of their own', () => {
+        expect(findSlide('fit')).toMatchObject({inherits: 'fit', default: undefined});
+        expect(findSlide('motion').default).toBeUndefined();
+        expect(findSlide('alt').inherits).toBeUndefined();
+    });
+
+    test('inherit the panel setting, or its default', () => {
+        expect(inheritedValue({fit: 'contain'}, findSlide('fit'))).toBe('contain');
+        expect(inheritedValue({}, findSlide('fit'))).toBe('cover');
+        expect(inheritedValue({transition: false}, findSlide('transition'))).toBe(false);
+        expect(inheritedValue({}, findSlide('sizes'))).toBe('');
+    });
+});
+
+test('focal points are read as fractions, and written as whole percentages within the image', () => {
+    expect(focalPosition('left 30% top 20%')).toEqual([0.3, 0.2]);
+    expect(['none', '', undefined, '10px'].filter(focalPosition)).toEqual([]);
+    expect(formatFocalPoint([0.333, 1.2])).toBe('33% 100%');
 });
