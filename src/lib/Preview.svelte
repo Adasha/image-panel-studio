@@ -1,14 +1,17 @@
 <script>
+    import {PanelPreview} from './panel-preview.js';
+
     let {config} = $props();
 
-    // Setting config restarts playback, so live-safe edits will need a separate path
-    function applyConfig(panel)
+    function preview(panel)
     {
-        panel.config = config;
+        const preview = new PanelPreview(panel);
+        // Nested, so that a new config updates the preview instead of attaching another
+        $effect(() => preview.update(config));
     }
 </script>
 
-<image-panel aria-label="Slideshow preview" {@attach applyConfig}></image-panel>
+<image-panel aria-label="Slideshow preview" {@attach preview}></image-panel>
 
 <style>
     image-panel {

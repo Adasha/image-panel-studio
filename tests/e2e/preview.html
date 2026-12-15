@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+    <title>preview fixture</title>
+    <div id="app"></div>
+    <script type="module">
+        import 'image-panel';
+        import {flushSync, mount} from 'svelte';
+        import Preview from '/src/lib/Preview.svelte';
+        import {createDocument} from '/src/lib/document.js';
+        import {DocumentStore} from '/src/lib/store.svelte.js';
+
+        const store = new DocumentStore(createDocument({
+            autoplay: true,
+            interval: 60000,
+            transitionDuration: 0,
+            slides: ['/samples/dawn.svg', '/samples/dusk.svg', '/samples/dawn.svg?3'],
+        }));
+        const target = document.getElementById('app');
+
+        window.loads = 0;
+        target.addEventListener('ready', () => window.loads++, true);
+        mount(Preview, {target, props: {get config() { return store.doc.config; }}});
+
+        window.store = store;
+        window.panel = target.querySelector('image-panel');
+        /** Set a config value and wait for the preview to update. */
+        window.set = (path, value) => {
+            store.set(['config', ...path], value);
+            flushSync();
+        };
+        window.flushSync = flushSync;
+    </script>
+</html>
