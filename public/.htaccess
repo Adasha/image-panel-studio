@@ -1,0 +1,27 @@
+# image-panel studio, in a folder of adasha.com. The main site's .htaccess applies here too.
+
+Options -Indexes
+AddDefaultCharset utf-8
+AddType text/javascript .js
+AddType image/svg+xml .svg
+
+# The site also answers at www.adasha.com. Browsers keep saved projects per domain, so the studio only uses one.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTP_HOST} ^www\. [NC]
+    RewriteRule ^(.*)$ https://adasha.com/image-panel-studio/$1 [R=301,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+    # The host caches files for 7 days. The page must be checked each time, or it would ask for a past build's files.
+    <FilesMatch "\.html$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+    # Built files have a hash of their contents in their names, so they never change
+    <FilesMatch "-[\w-]{8}\.(js|css)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>
