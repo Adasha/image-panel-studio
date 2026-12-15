@@ -2,6 +2,7 @@
     import {tick, untrack} from 'svelte';
     import {prefersReducedMotion} from 'svelte/motion';
     import AddImages from './lib/AddImages.svelte';
+    import ExportPanel from './lib/ExportPanel.svelte';
     import PanelSettings from './lib/PanelSettings.svelte';
     import Preview from './lib/Preview.svelte';
     import SlideList from './lib/SlideList.svelte';
@@ -108,6 +109,12 @@
                 <summary><h2>Panel settings</h2></summary>
                 <PanelSettings {store} />
             </details>
+            {#if config.slides.length}
+                <details open>
+                    <summary><h2>Export</h2></summary>
+                    <ExportPanel {project} />
+                </details>
+            {/if}
         </div>
     </div>
 </main>
