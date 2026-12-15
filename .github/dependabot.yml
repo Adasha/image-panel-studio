@@ -11,6 +11,9 @@ updates:
     # Pre-1.0 releases may break things, so image-panel is upgraded by hand.
     ignore:
       - dependency-name: image-panel
+      # svelte-check supports TypeScript 6, then 7.1 onwards, but not 7.0.
+      - dependency-name: typescript
+        versions: ["7.0.x"]
     groups:
       dev-dependencies:
         dependency-type: development
