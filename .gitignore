@@ -1,0 +1,14 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.log
+*.local
+.DS_Store
+**/_notes/
+
+# Claude Code
+.claude/
+
+# Internal development docs
+HANDOFF.md
