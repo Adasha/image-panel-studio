@@ -2,6 +2,7 @@
     import {parseFocalRange} from 'image-panel/authoring';
     import Field from './Field.svelte';
     import FocalPointField from './FocalPointField.svelte';
+    import Group from './Group.svelte';
     import SettingField from './SettingField.svelte';
     import {hasFileDetails, readFileDetails} from './file-details.js';
     import {inheritedValue, slideGroups} from './settings.js';
@@ -82,8 +83,7 @@
 
 <form aria-label="Slide settings" onsubmit={event => event.preventDefault()} onfocusout={() => store.endMerge()}>
     {#each slideGroups as group (group.name)}
-        <fieldset>
-            <legend>{group.name}</legend>
+        <Group id="slide {group.name}" name={group.name} open={group.name !== 'Advanced'}>
             {#each group.settings as setting (setting.name)}
                 {@const {name} = setting}
                 {#if name === 'focalPoint'}
@@ -114,7 +114,7 @@
                             onchange={(value, options) => change(name, value, options)}
                         />
                         {#if name === 'alt'}
-                            <label>
+                            <label class="decorative">
                                 <input
                                     type="checkbox"
                                     checked={slide.alt === ''}
@@ -124,55 +124,41 @@
                             </label>
                         {/if}
                         {#if file?.[name] && file[name] !== slide[name]}
-                            <p class="note">In the file: {file[name]}</p>
+                            <p class="hint">In the file: {file[name]}</p>
                         {/if}
                     </div>
                 {/if}
             {/each}
             {#if group.name === 'Details'}
+                <p class="hint">The slideshow doesn’t show the title, description or credits, but scripts on your page can.</p>
                 <div>
                     {#if !file}
                         <button type="button" disabled={reading} onclick={readFile}>Read details from the file</button>
                     {:else if fileFields.length}
                         <button type="button" disabled={!canFill} onclick={fill}>Fill empty fields from the file</button>
                     {/if}
-                    <p class="note" role="status">
+                    <p class="hint" role="status">
                         {reading ? 'Reading…' : file && !fileFields.length ? 'The file has no details in it.' : ''}
                     </p>
                     {#if problem}
-                        <p role="alert">{problem}</p>
+                        <p class="message" role="alert">{problem}</p>
                     {/if}
                 </div>
             {/if}
-        </fieldset>
+        </Group>
     {/each}
 </form>
 
 <style>
-    form,
-    fieldset {
-        display: grid;
-        gap: 1rem;
-    }
-
-    fieldset {
-        min-width: 0;
-        margin: 0;
-        padding: 0.75rem;
-        border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas);
-        border-radius: 0.5rem;
-    }
-
-    legend {
-        font-weight: 600;
+    .decorative {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
     }
 
     p {
-        margin: 0.25rem 0 0;
+        margin-top: 0.25rem;
         overflow-wrap: anywhere;
-    }
-
-    .note {
-        font-size: 0.85em;
     }
 </style>

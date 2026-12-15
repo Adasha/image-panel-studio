@@ -3,5 +3,7 @@ import {defineConfig} from 'vitest/config';
 
 export default defineConfig({
     plugins: [svelte()],
+    // Off for the browser tests, as a file being touched, by a sync for example, would reload the page during one
+    server: process.env.NO_WATCH ? {watch: null, hmr: false} : {},
     test: {include: ['tests/unit/**/*.test.js']},
 });

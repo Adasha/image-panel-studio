@@ -1,10 +1,151 @@
+/* Neutral, so that the images are the most colourful thing on the page */
 :root {
     color-scheme: light dark;
-    font-family: system-ui, sans-serif;
+
+    --page: light-dark(#eceff0, #14181a);
+    --surface: light-dark(#ffffff, #1e2427);
+    --sunken: light-dark(#f3f5f6, #171c1e);
+    --stage: light-dark(#dce1e3, #0d1011);
+    --line: light-dark(#d3d9dc, #343d41);
+    --control: light-dark(#7c878c, #7a868c);
+    --text: light-dark(#1a2124, #e6eaec);
+    --muted: light-dark(#556066, #a4afb4);
+    --accent: light-dark(#0b6b67, #62c9bd);
+    --on-accent: light-dark(#ffffff, #06201e);
+    --accent-soft: light-dark(#ddefed, #1d3b3a);
+    --danger: light-dark(#a8261d, #f5b3ad);
+    --danger-soft: light-dark(#fbe9e7, #42211f);
+
+    --radius: 0.375rem;
+    --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+    accent-color: var(--accent);
+    background: var(--page);
+    color: var(--text);
 }
 
+/* Not on the root, where it would change the size of a rem */
 body {
     margin: 0;
+    font: 0.875rem/1.45 system-ui, sans-serif;
+}
+
+/* Beats any display set by a component */
+[hidden] {
+    display: none !important;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+    margin: 0;
+}
+
+h2 {
+    font-size: 1rem;
+    font-weight: 650;
+}
+
+h3 {
+    font-size: 0.875rem;
+    font-weight: 650;
+}
+
+h4 {
+    font-size: 0.875rem;
+    font-weight: 550;
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+button,
+select,
+input:where(:not([type='checkbox'])) {
+    box-sizing: border-box;
+    min-height: 2rem;
+    border: 1px solid var(--control);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: inherit;
+    font: inherit;
+}
+
+button {
+    padding: 0.25rem 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+button:where(:hover:not(:disabled, [aria-disabled='true'])) {
+    background: color-mix(in srgb, var(--text) 8%, var(--surface));
+}
+
+button:where(:disabled, [aria-disabled='true']) {
+    border-color: var(--line);
+    color: color-mix(in srgb, var(--muted) 75%, var(--surface));
+    cursor: default;
+}
+
+button.primary:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+button.primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 88%, var(--text));
+}
+
+/* For small actions that repeat, where borders would be noise */
+button.quiet {
+    border-color: transparent;
+    background: none;
+}
+
+button.quiet:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+select,
+input:where(:not([type='checkbox'], [type='color'])) {
+    padding: 0.25rem 0.5rem;
+}
+
+input[type='color'] {
+    padding: 0.125rem;
+}
+
+input[type='checkbox'] {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+}
+
+::placeholder {
+    color: var(--muted);
+    opacity: 1;
+}
+
+summary {
+    cursor: pointer;
+}
+
+.hint {
+    color: var(--muted);
+    font-size: 0.8125rem;
+}
+
+.message {
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius);
+    background: var(--danger-soft);
+    color: var(--danger);
+    overflow-wrap: anywhere;
 }
 
 /* Hidden from view, but still read out by screen readers */
@@ -16,4 +157,19 @@ body {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+}
+
+/* Fingers need bigger targets, and Safari on iPhones zooms in on smaller text */
+@media (pointer: coarse) {
+    button,
+    select,
+    input:where(:not([type='checkbox'])) {
+        min-height: 2.75rem;
+        font-size: 1rem;
+    }
+
+    input[type='checkbox'] {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
 }

@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {openTab} from './helpers.js';
 
 const panel = (page, property) => expect.poll(() => page.locator('image-panel').evaluate((element, key) => element[key], property));
 const settings = page => page.getByRole('form', {name: 'Panel settings'});
@@ -7,6 +8,7 @@ const undo = page => page.getByRole('button', {name: 'Undo'}).click();
 test.beforeEach(async ({page}) => {
     await page.goto('/');
     await page.getByRole('button', {name: 'samples'}).click();
+    await openTab(page, 'Panel');
     await panel(page, 'currentIndex').toBe(0);
 });
 

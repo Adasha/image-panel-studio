@@ -121,19 +121,37 @@
         announce('Move cancelled');
     }
 
-    /** Scroll the page while dragging near its top or bottom, faster towards the edge. */
+    /** What scrolls the list: the column it's in, or the page where the columns are stacked. */
+    function findScroller()
+    {
+        const column = frame.closest('[data-column]');
+        return column && getComputedStyle(column).overflowY === 'auto' ? column : document.scrollingElement;
+    }
+
+    /** Scroll while dragging near the top or bottom of what's in view, faster towards the edge. */
     function autoscroll(time, last = time)
     {
         if (!drag) return;
-        const edge = 80;
-        const past = Math.min(0, drag.clientY - edge) + Math.max(0, drag.clientY - innerHeight + edge);
+        const edge = 60;
+        const scroller = findScroller();
+        const page = scroller === document.scrollingElement;
+        const {top, bottom} = page ? {top: 0, bottom: innerHeight} : scroller.getBoundingClientRect();
+        const past = Math.min(0, drag.clientY - top - edge) + Math.max(0, drag.clientY - bottom + edge);
         if (past)
         {
-            scrollBy(0, Math.max(-1.5, Math.min(1.5, past / edge)) * (time - last));
+            scroller.scrollBy(0, Math.max(-1.5, Math.min(1.5, past / edge)) * (time - last));
             updateDrag(drag.clientY);
         }
         requestAnimationFrame(next => autoscroll(next, time));
     }
+
+    /** How far to show the dragged slide from its place. Kept within the list, or it would add more to scroll to. */
+    const dragOffset = $derived.by(() => {
+        if (!drag) return 0;
+        const {offsetTop, offsetHeight} = list.children[drag.from];
+        const down = list.offsetHeight - offsetTop - offsetHeight;
+        return Math.max(-offsetTop, Math.min(down, drag.y - drag.startY));
+    });
 
     /** The gap the dragged slide would drop into, or null if that's where it already is. */
     const marker = $derived.by(() => {
@@ -153,7 +171,7 @@
                 class:dragged
                 class:current={index === current}
                 class:selected={index === selected}
-                style:translate={dragged ? `0 ${drag.y - drag.startY}px` : null}
+                style:translate={dragged ? `0 ${dragOffset}px` : null}
                 animate:flip={{duration: prefersReducedMotion.current ? 0 : 150}}
             >
                 <span
@@ -174,11 +192,11 @@
                     onclick={() => onselect(index)}
                 >
                     <img src={project.urls.url(slide.src)} alt="" loading="lazy" decoding="async" draggable="false">
-                    <span class="name">{name(slide)}</span>
+                    <span class="name" title={name(slide)}>{name(slide)}</span>
                 </button>
-                <button data-move="up" aria-label="Move {name(slide)} up" disabled={index === 0} onclick={() => step(index, -1)}>↑</button>
-                <button data-move="down" aria-label="Move {name(slide)} down" disabled={index === slides.length - 1} onclick={() => step(index, 1)}>↓</button>
-                <button data-remove aria-label="Remove {name(slide)}" onclick={() => remove(index)}>✕</button>
+                <button class="quiet" data-move="up" aria-label="Move {name(slide)} up" disabled={index === 0} onclick={() => step(index, -1)}>↑</button>
+                <button class="quiet" data-move="down" aria-label="Move {name(slide)} down" disabled={index === slides.length - 1} onclick={() => step(index, 1)}>↓</button>
+                <button class="quiet" data-remove aria-label="Remove {name(slide)}" onclick={() => remove(index)}>✕</button>
             </li>
         {/each}
     </ol>
@@ -194,8 +212,11 @@
     }
 
     ol {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.125rem;
         margin: 0;
-        padding: 0;
+        padding: 0 0.5rem 0.75rem;
         list-style: none;
     }
 
@@ -203,20 +224,17 @@
         display: grid;
         grid-template-columns: auto minmax(0, 1fr) repeat(3, auto);
         align-items: center;
-        gap: 0.25rem;
         padding: 0.25rem;
+        border: 2px solid transparent;
         border-radius: 0.5rem;
-        background: Canvas;
+        background: var(--surface);
         scroll-margin: 1rem;
     }
 
-    .current {
-        background: color-mix(in srgb, AccentColor 15%, Canvas);
-    }
-
+    /* Being edited */
     .selected {
-        outline: 2px solid AccentColor;
-        outline-offset: -2px;
+        border-color: var(--accent);
+        background: var(--accent-soft);
     }
 
     .dragged {
@@ -227,16 +245,16 @@
     }
 
     .handle {
-        padding: 0.75rem 0.25rem;
+        padding: 0.75rem 0.375rem 0.75rem 0.125rem;
+        color: var(--muted);
         cursor: grab;
-        opacity: 0.6;
         touch-action: none;
         -webkit-user-select: none;
         user-select: none;
     }
 
     .handle:hover {
-        opacity: 1;
+        color: var(--text);
     }
 
     /* The pointer leaves the handle during a drag */
@@ -252,19 +270,27 @@
         padding: 0;
         border: 0;
         background: none;
-        color: inherit;
-        font: inherit;
+        font-weight: inherit;
         text-align: start;
-        cursor: pointer;
+    }
+
+    .show:hover {
+        background: none;
     }
 
     img {
         flex: none;
-        width: 4.5rem;
+        width: 3.75rem;
         aspect-ratio: 3 / 2;
         border-radius: 0.25rem;
         object-fit: cover;
-        background: color-mix(in srgb, CanvasText 10%, Canvas);
+        background: var(--stage);
+    }
+
+    /* On screen in the preview */
+    .current img {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
     }
 
     .name {
@@ -273,14 +299,36 @@
         white-space: nowrap;
     }
 
+    .selected .name {
+        font-weight: 600;
+    }
+
+    .quiet {
+        min-width: 1.5rem;
+        min-height: 2rem;
+        padding: 0;
+        color: var(--muted);
+    }
+
+    .quiet:disabled {
+        opacity: 0.4;
+    }
+
     .marker {
         position: absolute;
-        inset-inline: 0;
+        inset-inline: 0.5rem;
         z-index: 2;
         height: 3px;
         margin-top: -1.5px;
         border-radius: 2px;
-        background: Highlight;
+        background: var(--accent);
         pointer-events: none;
+    }
+
+    @media (pointer: coarse) {
+        .quiet {
+            min-width: 2.25rem;
+            min-height: 2.75rem;
+        }
     }
 </style>

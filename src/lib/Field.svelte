@@ -1,6 +1,9 @@
 <script>
-    /** A label, a control and a hint. `onreset` adds a button, for a setting that has been changed. */
-    let {id, label, hint = '', onreset, inline = false, children} = $props();
+    /**
+     * A label, a control and a hint. `onreset` adds a button, for a setting that has been changed.
+     * `inline` is for a checkbox, and `compact` puts a small control beside its label.
+     */
+    let {id, label, hint = '', onreset, inline = false, compact = false, children} = $props();
 
     function reset()
     {
@@ -11,15 +14,15 @@
 </script>
 
 <div class="field">
-    <div class="row" class:inline>
+    <div class="row" class:inline class:compact>
         <label for={id}>{label}</label>
         {@render children()}
         {#if onreset}
-            <button type="button" class="reset" aria-label="Reset {label.toLowerCase()}" onclick={reset}>Reset</button>
+            <button type="button" class="reset quiet" aria-label="Reset {label.toLowerCase()}" onclick={reset}>Reset</button>
         {/if}
     </div>
     {#if hint}
-        <p id="{id}-hint">{hint}</p>
+        <p id="{id}-hint" class="hint">{hint}</p>
     {/if}
 </div>
 
@@ -33,12 +36,16 @@
 
     label {
         grid-column: 1;
-        font-weight: 600;
+        font-weight: 550;
     }
 
     .reset {
         grid-area: 1 / 2;
-        font-size: 0.8em;
+        min-height: 1.5rem;
+        margin-block: -0.125rem;
+        padding: 0 0.375rem;
+        color: var(--accent);
+        font-size: 0.8125rem;
     }
 
     /* A checkbox goes before its label */
@@ -54,16 +61,28 @@
         grid-column: 3;
     }
 
+    /* Under the label rather than the checkbox */
+    .inline + p {
+        margin-inline-start: 1.5rem;
+    }
+
+    .compact {
+        grid-template-columns: minmax(0, 1fr) auto 9rem;
+    }
+
     /* The control, which comes from the parent */
-    .row:not(.inline) > :global(:is(input, select, .text)) {
+    .row:not(.inline, .compact) > :global(:is(input, select, .text)) {
         grid-column: 1 / -1;
         box-sizing: border-box;
         width: 100%;
     }
 
+    .compact > :global(:is(select, .text)) {
+        grid-area: 1 / 3;
+        width: 100%;
+    }
+
     p {
-        margin: 0.25rem 0 0;
-        font-size: 0.85em;
-        opacity: 0.75;
+        margin-top: 0.25rem;
     }
 </style>

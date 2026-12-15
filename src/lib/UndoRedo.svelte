@@ -44,7 +44,7 @@
 
 <!-- Not really disabled, as that would lose the focus on reaching the last step -->
 <div role="group" aria-label="History">
-    <span role="status">{status}</span>
+    <span class="hint" role="status">{status}</span>
     <button
         type="button"
         aria-disabled={!store.canUndo}
@@ -60,12 +60,15 @@
 </div>
 
 <style>
-    span {
-        margin-inline-end: 0.5rem;
-        font-size: 0.85em;
+    div {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.375rem;
     }
 
-    [aria-disabled='true'] {
-        opacity: 0.5;
+    /* Takes up no room while there's nothing to say */
+    .hint:empty {
+        margin-inline-end: -0.375rem;
     }
 </style>

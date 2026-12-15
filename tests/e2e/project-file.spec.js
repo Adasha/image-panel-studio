@@ -1,5 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import {expect, test} from '@playwright/test';
+import {openTab, savedDocument} from './helpers.js';
 
 const svg = (name, color) => ({
     name,
@@ -27,6 +28,7 @@ test.beforeEach(async ({page}) => {
 });
 
 test('saves a project, and opens it somewhere else', async ({page, browser, baseURL}) => {
+    await openTab(page, 'Panel');
     await page.getByRole('form', {name: 'Panel settings'}).getByLabel('Loop', {exact: true}).uncheck();
     const file = await download(page, section(page).getByRole('button', {name: 'Save to a file'}));
 
@@ -36,13 +38,13 @@ test('saves a project, and opens it somewhere else', async ({page, browser, base
     await openFile(other, 'mine.zip', file);
     await expect(names(other)).toHaveText(['a.svg', 'b.svg']);
     await expect(section(other).getByRole('status')).toContainText('Opened “mine.zip”');
+    await openTab(other, 'Panel');
     await expect(other.getByRole('form', {name: 'Panel settings'}).getByLabel('Loop', {exact: true})).not.toBeChecked();
 
     // The images were stored too
-    await expect.poll(async () => {
-        await other.reload();
-        return names(other).count();
-    }).toBe(2);
+    await expect.poll(async () => (await savedDocument(other))?.config.slides.length).toBe(2);
+    await other.reload();
+    await expect(names(other)).toHaveText(['a.svg', 'b.svg']);
     const thumbnail = other.getByRole('button', {name: 'Show a.svg'}).locator('img');
     await expect.poll(() => thumbnail.evaluate(img => img.naturalWidth)).toBe(30);
     await expect(other.getByRole('alert')).toHaveCount(0);
@@ -50,6 +52,7 @@ test('saves a project, and opens it somewhere else', async ({page, browser, base
 });
 
 test('opens an exported zip', async ({page}) => {
+    await openTab(page, 'Export');
     const file = await download(page, page.getByRole('button', {name: 'Download zip'}));
     await section(page).getByRole('button', {name: 'New'}).click();
     await expect(names(page)).toHaveCount(0);

@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {savedDocument} from './helpers.js';
 
 const svg = (name, color) => ({
     name,
@@ -10,16 +11,7 @@ const FILES = [svg('a.svg', 'red'), svg('b.svg', 'green'), svg('c.svg', 'blue')]
 const names = page => page.getByRole('list', {name: 'Slides'}).locator('.name');
 const addFiles = (page, files = FILES) => page.getByRole('region', {name: 'Add images'}).locator('input[type="file"]').setInputFiles(files);
 const shown = page => page.locator('image-panel img').last();
-/** The document as last saved. */
-const saved = page => page.evaluate(() => new Promise(resolve => {
-    indexedDB.open('image-panel-studio').onsuccess = ({target: {result: db}}) => {
-        db.transaction('projects').objectStore('projects').get('current').onsuccess = event => {
-            db.close();
-            resolve(event.target.result);
-        };
-    };
-}));
-const savedSlides = page => expect.poll(async () => (await saved(page))?.config.slides.length);
+const savedSlides = page => expect.poll(async () => (await savedDocument(page))?.config.slides.length);
 const storedAssets = page => page.evaluate(() => new Promise(resolve => {
     indexedDB.open('image-panel-studio').onsuccess = ({target: {result: db}}) => {
         db.transaction('assets').objectStore('assets').count().onsuccess = event => {
@@ -53,7 +45,7 @@ test('adds image files in one step, and keeps them after a reload', async ({page
     await addFiles(page);
     await expect(names(page)).toHaveText(['a.svg', 'b.svg', 'c.svg']);
     await savedSlides(page).toBe(3);
-    expect(Object.values((await saved(page)).assets)[0]).toEqual({filename: 'a.svg', type: 'image/svg+xml', width: 30, height: 20});
+    expect(Object.values((await savedDocument(page)).assets)[0]).toEqual({filename: 'a.svg', type: 'image/svg+xml', width: 30, height: 20});
 
     await page.reload();
     await expect(names(page)).toHaveText(['a.svg', 'b.svg', 'c.svg']);
