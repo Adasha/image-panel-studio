@@ -90,6 +90,7 @@
 
 <style>
     section {
+        margin-bottom: 0.75rem;
         padding: 0.75rem;
         border: 2px dashed color-mix(in srgb, CanvasText 30%, Canvas);
         border-radius: 0.5rem;

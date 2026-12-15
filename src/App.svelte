@@ -1,5 +1,7 @@
 <script>
+    import {prefersReducedMotion} from 'svelte/motion';
     import AddImages from './lib/AddImages.svelte';
+    import PanelSettings from './lib/PanelSettings.svelte';
     import Preview from './lib/Preview.svelte';
     import SlideList from './lib/SlideList.svelte';
     import UndoRedo from './lib/UndoRedo.svelte';
@@ -43,7 +45,15 @@
     <div class="columns">
         <div class="preview">
             {#if config.slides.length}
-                <Preview bind:this={preview} config={previewConfig} onslidechange={index => { current = index; }} />
+                <Preview
+                    bind:this={preview}
+                    config={previewConfig}
+                    attributes={store.doc.editor.attributes}
+                    onslidechange={index => { current = index; }}
+                />
+                {#if prefersReducedMotion.current}
+                    <p>Your system is set to reduce motion, so the preview doesn’t show transitions or motion.</p>
+                {/if}
             {:else}
                 <div class="empty">
                     <p>Add some images to start a slideshow.</p>
@@ -51,10 +61,16 @@
                 </div>
             {/if}
         </div>
-        <div class="slides">
-            <h2>Slides</h2>
-            <AddImages {project} />
-            <SlideList {project} {current} onselect={index => preview.show(index)} />
+        <div class="editor">
+            <details open>
+                <summary><h2>Slides</h2></summary>
+                <AddImages {project} />
+                <SlideList {project} {current} onselect={index => preview.show(index)} />
+            </details>
+            <details open>
+                <summary><h2>Panel settings</h2></summary>
+                <PanelSettings {store} />
+            </details>
         </div>
     </div>
 </main>
@@ -80,15 +96,24 @@
         margin: 0;
     }
 
+    summary {
+        margin-bottom: 0.75rem;
+        cursor: pointer;
+    }
+
+    summary h2 {
+        display: inline;
+    }
+
     .columns {
         display: grid;
         gap: 1.5rem;
     }
 
-    .slides {
+    .editor {
         display: grid;
         align-content: start;
-        gap: 0.75rem;
+        gap: 1.5rem;
         min-width: 0;
     }
 

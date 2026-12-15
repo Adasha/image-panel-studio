@@ -91,6 +91,8 @@ export class PanelPreview
         const name = SETTINGS[key]['x-attribute'];
         const value = key === 'transitionDuration' && this.#instant ? 0 : this.#config[key];
         if (value === undefined) this.#panel.removeAttribute(name);
+        // As an attribute, "false" isn't a transition, so the panel would fall back to a fade
+        else if (key === 'transition' && value === false) this.#panel.setAttribute(name, 'none');
         else this.#panel.setAttribute(name, value);
     }
 }

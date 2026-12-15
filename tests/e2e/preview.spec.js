@@ -14,12 +14,14 @@ test('applies live settings without reloading, and unsets them', async ({page}) 
         set(['transition'], 'push left');
         set(['loop'], false);
         const changed = [panel.interval, panel.transition, panel.loop];
+        set(['transition'], false);
+        changed.push(panel.transition);
         set(['interval'], undefined);
         set(['transition'], undefined);
         set(['loop'], undefined);
         return {changed, unset: [panel.interval, panel.transition, panel.loop], loads};
     });
-    expect(result).toEqual({changed: [3000, 'push left', false], unset: [6000, 'fade', true], loads: 1});
+    expect(result).toEqual({changed: [3000, 'push left', false, 'none'], unset: [6000, 'fade', true], loads: 1});
 });
 
 test('reloads for other settings, keeping the slide and staying paused', async ({page}) => {

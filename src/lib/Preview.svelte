@@ -1,8 +1,12 @@
 <script>
     import {PanelPreview} from './panel-preview.js';
+    import {attributeSettings} from './settings.js';
 
-    /** `onslidechange` is called with the index of each slide as it's shown. */
-    let {config, onslidechange} = $props();
+    /**
+     * `attributes` has the options that aren't part of the config, by attribute name.
+     * `onslidechange` is called with the index of each slide as it's shown.
+     */
+    let {config, attributes = {}, onslidechange} = $props();
 
     let panel;
 
@@ -17,6 +21,7 @@
         const preview = new PanelPreview(element);
         // Nested, so that a new config updates the preview instead of attaching another
         $effect(() => preview.update(config));
+        $effect(() => attributeSettings.forEach(({name}) => element.toggleAttribute(name, !!attributes[name])));
     }
 </script>
 
