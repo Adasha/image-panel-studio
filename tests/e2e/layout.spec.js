@@ -14,6 +14,12 @@ test.beforeEach(async ({page}) => {
     await expect(page.getByRole('heading', {name: 'image-panel studio'})).toBeVisible();
 });
 
+test('the logo at the top links to the lab', async ({page}) => {
+    const link = page.getByRole('banner').getByRole('link', {name: 'adasha lab'});
+    await expect(link).toHaveAttribute('href', 'https://lab.adasha.com/');
+    expect((await link.boundingBox()).y).toBeLessThan((await page.getByRole('heading', {level: 1}).boundingBox()).y);
+});
+
 test('tabs work with the keyboard, and say what is missing before there are images', async ({page}) => {
     const tab = name => page.getByRole('tab', {name, exact: true});
     await expect(page.getByText('settings appear here')).toBeVisible();

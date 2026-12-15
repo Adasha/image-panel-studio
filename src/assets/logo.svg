@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 238 74" width="238" height="74">
+	<title>adasha</title>
+	<!-- Same greys as the text colour in main.css. An <img> can't inherit the page's
+	     colour, so the dark-mode switch lives here. -->
+	<style>
+		g { stroke: #666; }
+		@media (prefers-color-scheme: dark) { g { stroke: #aaa; } }
+	</style>
+	<g fill="none" stroke-width="1.9">
+		<circle cx="9" cy="8" r="6.6"/>
+		<circle cx="41.2" cy="66" r="6.6"/>
+		<path d="M21.4 27.91A6.6 6.6 0 1 1 27.53 34.38A6 6 0 0 0 21.1 40.37V40.63A6 6 0 0 0 27.53 46.62A6.6 6.6 0 1 1 21.4 53.09A6 6 0 0 0 15.25 47A6 6 0 0 1 9.1 41V40A6 6 0 0 1 15.25 34A6 6 0 0 0 21.4 27.91Z"/>
+		<path stroke-width="2" d="M56.5 31H73.5q1 0 1 1V43q0 1 -1 1H50q-1 0 -1 -1V38q0 -1 1 -1H74.5
+			M107 30V45M107 37H82.5q-1 0 -1 1V43q0 1 1 1H107
+			M121.5 31H138.5q1 0 1 1V43q0 1 -1 1H115q-1 0 -1 -1V38q0 -1 1 -1H139.5
+			M164.5 31H147.5q-1 0 -1 1V36q0 1 1 1H171q1 0 1 1V43q0 1 -1 1H146.5
+			M179 30V45M179 37H203.5q1 0 1 1V45
+			M219 31H236q1 0 1 1V43q0 1 -1 1H212.5q-1 0 -1 -1V38q0 -1 1 -1H237"/>
+	</g>
+</svg>

@@ -6,6 +6,7 @@
     import PanelSettings from './lib/PanelSettings.svelte';
     import Preview from './lib/Preview.svelte';
     import ProjectFile from './lib/ProjectFile.svelte';
+    import SiteHeader from './lib/SiteHeader.svelte';
     import SlideList from './lib/SlideList.svelte';
     import SlideSettings from './lib/SlideSettings.svelte';
     import Tabs from './lib/Tabs.svelte';
@@ -73,6 +74,7 @@
     }
 </script>
 
+<SiteHeader />
 <main>
     <header>
         <h1>image-panel studio</h1>
@@ -239,9 +241,14 @@
     }
 
     @media (width >= 64rem) {
+        :global(#app) {
+            display: grid;
+            grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+            height: 100dvh;
+        }
+
         main {
             grid-template: auto minmax(0, 1fr) / 18.5rem minmax(0, 1fr) 22rem;
-            height: 100dvh;
         }
 
         header {
