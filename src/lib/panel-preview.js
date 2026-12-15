@@ -1,4 +1,5 @@
 import schema from 'image-panel/schema.json';
+import {followSlide} from './slides.js';
 
 const SETTINGS = schema.$defs.config.properties;
 
@@ -12,18 +13,6 @@ const NOT_LOADED = ['$schema', 'autoplay', 'startIndex', 'shuffle'];
 
 // Anything else reloads the panel, including settings added to image-panel later
 const loads = key => !LIVE.includes(key) && !NOT_LOADED.includes(key);
-
-/**
- * Where the slide at `index` in `previous` is in `next`. Slides that weren't edited are the same objects in both.
- * An edited slide is looked for in the same place, and a removed one gives way to the slide that followed it.
- */
-export function followSlide(previous, next, index)
-{
-    const slide = previous[index];
-    if (next[index] === slide) return index;
-    const moved = next.indexOf(slide);
-    return moved === -1 ? Math.max(0, Math.min(index, next.length - 1)) : moved;
-}
 
 /** Keeps an `<image-panel>` showing a config as it's edited, reloading the panel only when it has to. */
 export class PanelPreview

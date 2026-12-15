@@ -9,6 +9,7 @@
     let {config, attributes = {}, onslidechange} = $props();
 
     let panel;
+    let playing = $state(false);
 
     /** Go to a slide. */
     export function show(index)
@@ -29,13 +30,22 @@
     bind:this={panel}
     aria-label="Slideshow preview"
     onslidechange={event => onslidechange?.(event.detail.index)}
+    onplay={() => { playing = true; }}
+    onpause={() => { playing = false; }}
     {@attach preview}
 ></image-panel>
+<p>
+    <button type="button" onclick={() => playing ? panel.pause() : panel.play()}>{playing ? 'Pause' : 'Play'}</button>
+</p>
 
 <style>
     image-panel {
         display: block;
         width: 100%;
         aspect-ratio: 16 / 9;
+    }
+
+    p {
+        margin: 0.5rem 0 0;
     }
 </style>

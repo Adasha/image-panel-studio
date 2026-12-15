@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'vitest';
 import {AssetUrls} from '../../src/lib/asset-urls.js';
 import {createDocument} from '../../src/lib/document.js';
-import {addSlides, assetSrc, moveSlide, removeSlide, slideName} from '../../src/lib/slides.js';
+import {addSlides, assetSrc, fillSlide, followSlide, moveSlide, removeSlide, SlideKeys, slideName} from '../../src/lib/slides.js';
 
 const sources = doc => doc.config.slides.map(slide => slide.src);
 const abc = createDocument({loop: false, slides: ['a', 'b', 'c']});
@@ -56,5 +56,51 @@ describe('AssetUrls', () => {
         expect(urls.resolve({...withAsset.config, loop: true}).slides).toBe(before.slides);
         const moved = urls.resolve(moveSlide(withAsset, 3, 0).config);
         expect(moved.slides[0]).toBe(before.slides[3]);
+    });
+});
+
+describe('fillSlide', () => {
+    const details = {title: 'Lake', alt: 'A lake', creator: 'Ann'};
+
+    test('only fills fields that are missing', () => {
+        const doc = createDocument([{src: 'a', title: 'Mine', alt: ''}]);
+        expect(fillSlide(doc, 0, details).config.slides).toEqual([{src: 'a', title: 'Mine', alt: '', creator: 'Ann'}]);
+    });
+
+    test('changes nothing when there is nothing to fill', () => {
+        const doc = createDocument([{src: 'a', ...details}]);
+        expect(fillSlide(doc, 0, details)).toBe(doc);
+        expect(fillSlide(doc, 0, {})).toBe(doc);
+    });
+});
+
+describe('following slides', () => {
+    const [a, b, c] = ['a', 'b', 'c'].map(src => ({src}));
+
+    test.each([
+        ['stays put when another slide is edited', [{...a}, b, c], 1, 1],
+        ['stays put when edited itself', [a, {...b}, c], 1, 1],
+        ['follows a slide that moved', [b, c, a], 0, 2],
+        ['follows when one is added before it', [{src: 'new'}, a, b, c], 1, 2],
+        ['moves on to the next slide when removed', [a, c], 1, 1],
+        ['falls back to the last slide when the end is removed', [a, b], 2, 1],
+        ['copes with no slides', [], 1, 0],
+        ['keeps its place among repeats of one slide', [a, b, a], 2, 2],
+    ])('followSlide %s', (name, next, index, expected) => {
+        const previous = name.includes('repeats') ? [a, b, a] : [a, b, c];
+        expect(followSlide(previous, next, index)).toBe(expected);
+    });
+
+    test('SlideKeys keeps keys through moves and edits, and never repeats one', () => {
+        const slideKeys = new SlideKeys();
+        const [first, second, third] = slideKeys.update([a, b, c]);
+        expect(slideKeys.update([c, a, b])).toEqual([third, first, second]);
+        expect(slideKeys.update([c, {...a}, b])).toEqual([third, first, second]);
+        expect(slideKeys.update([c, b])).toEqual([third, second]);
+
+        const added = slideKeys.update([c, b, a]);
+        expect(added.slice(0, 2)).toEqual([third, second]);
+        expect([first, second, third]).not.toContain(added[2]);
+        expect(new Set(slideKeys.update([a, b, a])).size).toBe(3);
     });
 });

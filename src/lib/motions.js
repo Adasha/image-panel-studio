@@ -30,3 +30,11 @@ export function presetName(motion)
     const key = value => JSON.stringify(formatMotion(parseMotion(value)));
     return Object.keys(motionPresets).find(name => key(motionPresets[name]) === key(motion));
 }
+
+/** A motion in a word or two. */
+export function describeMotion(motion)
+{
+    if (motion === 'random') return 'Random';
+    if (!motion || typeof motion !== 'object') return 'None';
+    return presetName(motion) ?? 'Custom';
+}

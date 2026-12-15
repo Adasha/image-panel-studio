@@ -2,13 +2,20 @@
     import {tick} from 'svelte';
     import {flip} from 'svelte/animate';
     import {prefersReducedMotion} from 'svelte/motion';
-    import {moveSlide, removeSlide, slideName} from './slides.js';
+    import {moveSlide, removeSlide, SlideKeys, slideName} from './slides.js';
 
-    /** `current` is the index of the slide in the preview, and `onselect` is called with one to show. */
-    let {project, current, onselect} = $props();
+    /**
+     * `current` is the index of the slide in the preview, and `selected` the one being edited.
+     * `onselect` is called with one to show and edit.
+     */
+    let {project, current, selected, onselect} = $props();
 
     const store = $derived(project.store);
     const slides = $derived(store.doc.config.slides);
+
+    // Rows keep their elements while a slide is edited, or a click that ends an edit would miss
+    const slideKeys = new SlideKeys();
+    const keys = $derived(slideKeys.update(slides));
 
     let frame;
     let list;
@@ -140,11 +147,12 @@
 
 <div class="frame" class:dragging={drag} bind:this={frame}>
     <ol bind:this={list} aria-label="Slides">
-        {#each slides as slide, index (slide)}
+        {#each slides as slide, index (keys[index])}
             {@const dragged = drag?.slide === slide}
             <li
                 class:dragged
                 class:current={index === current}
+                class:selected={index === selected}
                 style:translate={dragged ? `0 ${drag.y - drag.startY}px` : null}
                 animate:flip={{duration: prefersReducedMotion.current ? 0 : 150}}
             >
@@ -162,6 +170,7 @@
                     class="show"
                     aria-label="Show {name(slide)}"
                     aria-current={index === current ? 'true' : null}
+                    aria-pressed={index === selected}
                     onclick={() => onselect(index)}
                 >
                     <img src={project.urls.url(slide.src)} alt="" loading="lazy" decoding="async" draggable="false">
@@ -203,6 +212,11 @@
 
     .current {
         background: color-mix(in srgb, AccentColor 15%, Canvas);
+    }
+
+    .selected {
+        outline: 2px solid AccentColor;
+        outline-offset: -2px;
     }
 
     .dragged {
