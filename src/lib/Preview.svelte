@@ -1,14 +1,36 @@
 <script>
-    let {config} = $props();
+    import {PanelPreview} from './panel-preview.js';
+    import {attributeSettings} from './settings.js';
 
-    // Setting config restarts playback, so live-safe edits will need a separate path
-    function applyConfig(panel)
+    /**
+     * `attributes` has the options that aren't part of the config, by attribute name.
+     * `onslidechange` is called with the index of each slide as it's shown.
+     */
+    let {config, attributes = {}, onslidechange} = $props();
+
+    let panel;
+
+    /** Go to a slide. */
+    export function show(index)
     {
-        panel.config = config;
+        panel.goTo(index);
+    }
+
+    function preview(element)
+    {
+        const preview = new PanelPreview(element);
+        // Nested, so that a new config updates the preview instead of attaching another
+        $effect(() => preview.update(config));
+        $effect(() => attributeSettings.forEach(({name}) => element.toggleAttribute(name, !!attributes[name])));
     }
 </script>
 
-<image-panel aria-label="Slideshow preview" {@attach applyConfig}></image-panel>
+<image-panel
+    bind:this={panel}
+    aria-label="Slideshow preview"
+    onslidechange={event => onslidechange?.(event.detail.index)}
+    {@attach preview}
+></image-panel>
 
 <style>
     image-panel {
