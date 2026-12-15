@@ -4,6 +4,8 @@
     import {makeBundle} from './bundle.js';
     import {saveFile} from './download.js';
     import {basePath, CONFIG_NAME, DEFAULT_FOLDER, DEFAULT_LABEL, exportConfig, exportSnippet, nameFiles, toJson} from './export.js';
+    import {exportInline} from './inline-html.js';
+    import {DEFAULT_SHAPE, exportShape, shapes} from './shapes.js';
     import {validateConfig} from './validation.js';
 
     let {project} = $props();
@@ -18,6 +20,7 @@
     const config = $derived(exportConfig(doc, names, folder));
     const json = $derived(toJson(config));
     const snippet = $derived(exportSnippet(doc, label));
+    const inline = $derived(exportInline(doc, names, folder, label));
     const invalid = $derived(validateConfig(config).length > 0);
 
     let working = $state(false);
@@ -90,15 +93,26 @@
     <Field id="{id}-label" label="Label" hint="What screen readers call the slideshow.">
         <TextField id="{id}-label" value={label} onchange={text => set('label', text || undefined)} />
     </Field>
+    <Field id="{id}-shape" label="Shape" hint="For the panel on your page. It can be changed there with CSS.">
+        <select
+            id="{id}-shape"
+            aria-describedby="{id}-shape-hint"
+            value={exportShape(doc)}
+            onchange={({currentTarget: {value}}) => set('shape', value === DEFAULT_SHAPE ? undefined : value)}
+        >
+            {#each shapes as shape (shape)}
+                <option>{shape}</option>
+            {/each}
+        </select>
+    </Field>
 
     <h3>Zip</h3>
     <p>A page you can open straight away, with the images and the config.</p>
     <p><button type="button" disabled={invalid || working} onclick={saveZip}>Download zip</button></p>
 
-    <h3>JSON and HTML</h3>
-    <p>For a site you already have. Upload the config, then paste the HTML into your page.</p>
+    <h3>For a site you already have</h3>
     {#if names.size}
-        <Field id="{id}-folder" label="Image folder" hint="Where the images will be: a path from the JSON file, or a URL.">
+        <Field id="{id}-folder" label="Image folder" hint="Where the images will be: a path from the JSON file or your page, or a URL.">
             <TextField
                 id="{id}-folder"
                 value={folder}
@@ -116,6 +130,8 @@
             <p>The zip has them all, with these names.</p>
         </details>
     {/if}
+    <h4>JSON and HTML</h4>
+    <p>Upload the JSON file, then paste the HTML into your page. The slideshow can be updated without changing the page.</p>
     <p>
         <button type="button" disabled={invalid} onclick={saveJson}>Download JSON</button>
         <button type="button" disabled={invalid} onclick={() => copy(json, 'JSON')}>Copy JSON</button>
@@ -128,6 +144,18 @@
         <summary>Show the JSON</summary>
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <pre tabindex="0" role="region" aria-label="JSON">{json}</pre>
+    </details>
+
+    <h4>HTML on its own</h4>
+    <p>Everything goes in your page, and the first image shows even without JavaScript.</p>
+    {#if inline.scripted}
+        <p>Some settings, such as custom motion, can’t be written as HTML, so a script is included to set them.</p>
+    {/if}
+    <p><button type="button" disabled={invalid} onclick={() => copy(inline.html, 'Inline HTML')}>Copy inline HTML</button></p>
+    <details>
+        <summary>Show the inline HTML</summary>
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <pre tabindex="0" role="region" aria-label="Inline HTML">{inline.html}</pre>
     </details>
 
     <p role="status">{working ? 'Making the zip…' : status}</p>
@@ -152,6 +180,7 @@
     }
 
     h3,
+    h4,
     p {
         margin: 0;
     }

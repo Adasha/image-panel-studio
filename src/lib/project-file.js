@@ -2,6 +2,7 @@ import schema from 'image-panel/schema.json';
 import {createDocument} from './document.js';
 import {basePath, CONFIG_NAME, FileNames} from './export.js';
 import {attributeSettings} from './settings.js';
+import {shapes} from './shapes.js';
 import {assetId, assetSrc} from './slides.js';
 import {validateConfig} from './validation.js';
 import {bytesToText, readZip, ZipWriter} from './zip.js';
@@ -73,6 +74,8 @@ function cleanEditor({attributes, export: options} = {})
 {
     const on = attributeSettings.filter(({name}) => attributes?.[name] === true).map(({name}) => [name, true]);
     const texts = ['label', 'folder'].filter(name => typeof options?.[name] === 'string').map(name => [name, options[name]]);
+    // This one goes into a style
+    if (shapes.includes(options?.shape)) texts.push(['shape', options.shape]);
     return {
         ...(on.length && {attributes: Object.fromEntries(on)}),
         ...(texts.length && {export: Object.fromEntries(texts)}),

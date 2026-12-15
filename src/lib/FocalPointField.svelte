@@ -2,6 +2,7 @@
     import CropPreview from './CropPreview.svelte';
     import TextField from './TextField.svelte';
     import {focalPosition, formatFocalPoint} from './focal-point.js';
+    import {cssRatio} from './shapes.js';
 
     /**
      * A slide's focal point: inherited, off, or a point picked on the image. `value` is empty to inherit.
@@ -9,7 +10,7 @@
      */
     let {id, value, inherited, check, src, look, range, onchange} = $props();
 
-    const SHAPES = [['16:9', '16 / 9'], ['1:1', '1'], ['9:16', '9 / 16']];
+    const SHAPES = ['16:9', '1:1', '9:16'];
     const KEYS = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
 
     let surface;
@@ -101,8 +102,8 @@
     </div>
     <p id="{id}-help">Click or drag on the image, or move the marker with the arrow keys.</p>
     <div class="crops">
-        {#each SHAPES as [label, ratio] (label)}
-            <CropPreview {src} {label} {ratio} {look} {point} {range} />
+        {#each SHAPES as shape (shape)}
+            <CropPreview {src} label={shape} ratio={cssRatio(shape)} {look} {point} {range} />
         {/each}
     </div>
 </div>

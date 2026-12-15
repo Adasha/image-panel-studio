@@ -28,7 +28,7 @@ const doc = {
         [{src: 'asset:1', caption: 'Mine'}, {src: 'asset:2'}],
         {1: {filename: 'a.svg', type: 'image/svg+xml'}, 2: {filename: 'A.svg', type: 'image/svg+xml'}},
     ),
-    editor: {attributes: {keyboard: true}, export: {label: 'Hills'}},
+    editor: {attributes: {keyboard: true}, export: {label: 'Hills', shape: '4:3'}},
 };
 const urls = new AssetUrls();
 urls.add('1', new Blob(['one']));
@@ -57,7 +57,7 @@ describe('project files', () => {
     test('only keep the editor settings the studio knows', async () => {
         const {doc} = await open({editor: {
             attributes: {swipe: true, keyboard: 'yes', 'onclick="alert(1)"': true, src: true},
-            export: {label: 5, folder: 'a/', other: 'x'},
+            export: {label: 5, folder: 'a/', shape: '1:1;"><script>', other: 'x'},
             junk: 1,
         }});
         expect(doc.editor).toEqual({attributes: {swipe: true}, export: {folder: 'a/'}});
