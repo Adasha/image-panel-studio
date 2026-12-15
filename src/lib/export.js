@@ -1,15 +1,13 @@
 import {dependencies} from '../../package.json';
+import {cssRatio, exportShape} from './shapes.js';
 import {assetId} from './slides.js';
 
 /** Turns the project into what goes on the author's site: a config, and the HTML to show it. */
 
 // The studio pins an exact version, so an export gets the one it was previewed with
 const VERSION = dependencies['image-panel'];
-const SCRIPT = `https://cdn.jsdelivr.net/npm/image-panel@${VERSION}/dist/image-panel.esm.js`;
+export const SCRIPT = `https://cdn.jsdelivr.net/npm/image-panel@${VERSION}/dist/image-panel.esm.js`;
 const SCHEMA = `https://unpkg.com/image-panel@${VERSION}/schema/image-panel.schema.json`;
-
-// As the preview is. Without a size, the panel would have no height in most pages
-const SIZE = 'height: auto; aspect-ratio: 16 / 9;';
 
 export const CONFIG_NAME = 'slideshow.json';
 export const DEFAULT_FOLDER = 'images/';
@@ -100,13 +98,22 @@ export function exportConfig({config}, names, folder)
 export const toJson = config => `${JSON.stringify(config, null, 2)}\n`;
 
 const ENTITIES = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'};
-const escape = text => text.replace(/[&<>"]/g, character => ENTITIES[character]);
+export const escape = text => text.replace(/[&<>"]/g, character => ENTITIES[character]);
 
-/** The settings that only exist as attributes, and the panel's label. */
-function attributes({editor}, label)
+/** A config to go in a script, where its text mustn't be able to end the script. */
+export const safeJson = config => toJson(config).trimEnd().replaceAll('<', '\\u003c');
+
+/** The settings that only exist as attributes, and the panel's label and size. */
+export function attributes(doc, label)
 {
+    const {editor} = doc;
     const switches = Object.entries(editor.attributes ?? {}).filter(([, on]) => on).map(([name]) => name);
-    return [...switches, `aria-label="${escape(label)}"`, `style="${SIZE}"`].join(' ');
+    return [
+        ...switches,
+        `aria-label="${escape(label)}"`,
+        // Without a size, the panel would have no height in most pages
+        `style="height: auto; aspect-ratio: ${cssRatio(exportShape(doc))};"`,
+    ].join(' ');
 }
 
 /** HTML that shows the exported JSON file. */
@@ -120,8 +127,6 @@ export const exportSnippet = (doc, label) => `<script type="module" src="${SCRIP
  */
 export function exportPage(doc, config, label)
 {
-    // So that text in the config can't end the script
-    const json = toJson(config).trimEnd().replaceAll('<', '\\u003c');
     return `<!doctype html>
 <html lang="en">
 <head>
@@ -129,12 +134,16 @@ export function exportPage(doc, config, label)
 <meta name="viewport" content="width=device-width">
 <title>${escape(label)}</title>
 <script type="module" src="${SCRIPT}"></script>
+<style>
+body { margin: 0; }
+image-panel { max-width: calc(100vh * ${cssRatio(exportShape(doc))}); margin: auto; }
+</style>
 </head>
 <body>
 <image-panel ${attributes(doc, label)}></image-panel>
 <!-- The same settings as ${CONFIG_NAME}, kept here so that this page also works without a web server -->
 <script type="module">
-document.querySelector('image-panel').config = ${json};
+document.querySelector('image-panel').config = ${safeJson(config)};
 </script>
 </body>
 </html>

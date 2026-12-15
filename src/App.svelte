@@ -9,8 +9,11 @@
     import SlideList from './lib/SlideList.svelte';
     import SlideSettings from './lib/SlideSettings.svelte';
     import UndoRedo from './lib/UndoRedo.svelte';
+    import VisitorPreview from './lib/VisitorPreview.svelte';
     import {createDocument} from './lib/document.js';
+    import {DEFAULT_LABEL} from './lib/export.js';
     import {sampleConfig} from './lib/sample.js';
+    import {exportShape} from './lib/shapes.js';
     import {followSlide, slideName} from './lib/slides.js';
     import {validateConfig} from './lib/validation.js';
 
@@ -22,6 +25,10 @@
     const errors = $derived(validateConfig(config));
 
     let preview = $state();
+    let visitorPreview = $state();
+    // The export's, until another is chosen. Trying one out doesn't change the project
+    const exported = $derived(exportShape(store.doc));
+    let shape = $derived(exported);
     let current = $state(0);
 
     // The slide being edited. The preview can play on past it, so it isn't always the one on screen
@@ -80,7 +87,17 @@
                     bind:this={preview}
                     config={previewConfig}
                     attributes={store.doc.editor.attributes}
+                    bind:shape
                     onslidechange={index => { current = index; }}
+                >
+                    <button type="button" onclick={() => visitorPreview.show()}>Preview as a visitor</button>
+                </Preview>
+                <VisitorPreview
+                    bind:this={visitorPreview}
+                    config={previewConfig}
+                    attributes={store.doc.editor.attributes}
+                    label={store.doc.editor.export?.label ?? DEFAULT_LABEL}
+                    {shape}
                 />
                 {#if prefersReducedMotion.current}
                     <p>Your system is set to reduce motion, so the preview doesn’t show transitions or motion.</p>
