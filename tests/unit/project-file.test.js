@@ -2,7 +2,7 @@ import {describe, expect, test} from 'vitest';
 import {AssetUrls} from '../../src/lib/asset-urls.js';
 import {makeBundle} from '../../src/lib/bundle.js';
 import {createDocument} from '../../src/lib/document.js';
-import {makeProjectFile, OpenError, readProjectFile} from '../../src/lib/project-file.js';
+import {findImages, makeProjectFile, OpenError, readProjectFile} from '../../src/lib/project-file.js';
 import {addSlides} from '../../src/lib/slides.js';
 import {bytesToText, readZip, ZipWriter} from '../../src/lib/zip.js';
 
@@ -120,5 +120,45 @@ describe('configs', () => {
         expect(opened.config.loop).toBe(false);
         expect(await Promise.all([...images.values()].map(image => image.text()))).toEqual(['one', 'two']);
         expect(bytesToText((await readZip(blob)).get('index.html'))).toContain('keyboard');
+    });
+});
+
+describe('missing images', () => {
+    const source = {basePath: '../img/', slides: ['a b.jpg', '/top.jpg']};
+    const missing = ['a%20b.jpg', '/top.jpg'];
+    const file = (path, content = '', type = 'image/jpeg') => Object.defineProperty(new File([content], path.split('/').at(-1), {type}), 'webkitRelativePath', {value: path});
+    const find = async (files, changes) => {
+        const found = await findImages(files, {source, name: 'show.json', missing, ...changes});
+        return Object.fromEntries([...found].map(([src, {webkitRelativePath}]) => [src, webkitRelativePath]));
+    };
+
+    test('are found from where the config is in the folder', async () => {
+        expect(await find([
+            file('www/old/show.json', '{}'),
+            file('www/old/img/a b.jpg'),
+            file('www/img/a b.jpg'),
+            file('www/new #1/data/show.json', JSON.stringify(source, null, 4)),
+            file('www/new #1/img/a b.jpg'),
+            file('www/top.jpg'),
+        ])).toEqual({'a%20b.jpg': 'www/new #1/img/a b.jpg', '/top.jpg': 'www/top.jpg'});
+    });
+
+    test('are found in a folder without the config', async () => {
+        const changes = {source: {basePath: 'img/', slides: []}, missing: ['a.jpg', 'b.jpg']};
+        expect(await find([file('img/a.jpg')], changes)).toEqual({'a.jpg': 'img/a.jpg'});
+        expect(await find([file('site/img/a.jpg')], changes)).toEqual({'a.jpg': 'site/img/a.jpg'});
+        expect(await find([file('site/other/a.jpg')], changes)).toEqual({});
+    });
+
+    test('are given a type if the browser leaves it out', async () => {
+        const changes = {source: ['a.svg'], name: 'show.json', missing: ['a.svg']};
+        const found = await findImages([file('x/a.svg', '<svg/>', '')], changes);
+        const image = found.get('a.svg');
+        expect([image.name, image.type, await image.text()]).toEqual(['a.svg', 'image/svg+xml', '<svg/>']);
+    });
+
+    test('are found for a config that is a list, whichever way accents are stored', async () => {
+        const changes = {source: ['caf\u00e9.jpg'], missing: ['caf\u00e9.jpg', 'asset:1']};
+        expect(Object.keys(await find([file('x/cafe\u0301.jpg')], changes))).toEqual(['caf\u00e9.jpg']);
     });
 });

@@ -84,7 +84,7 @@ function cleanEditor({attributes, export: options} = {})
 
 const TYPES = {svg: 'image/svg+xml', jpg: 'image/jpeg', ico: 'image/x-icon'};
 
-/** An image's bytes as a file. Browsers recognise most images without the right type, but not an SVG. */
+/** An image's bytes, or a file without a type, as a file. Browsers recognise most images without the right type, but not an SVG. */
 function imageFile(path, bytes, {filename, type} = {})
 {
     const extension = path.split('.').at(-1).toLowerCase();
@@ -118,20 +118,13 @@ function readProject(project, files)
 // Stands in for wherever the config came from, to tell its own files from ones on other sites
 const HERE = 'https://config.invalid/';
 
-/** Open a slideshow's config. `files` has the images that came with it, by path from the config. */
-function readConfig(value, files = new Map())
+/** Works out where a config's images are. `root` is the folder the config is in, and `folder` its `basePath`. */
+function addresses(folder, root = '')
 {
-    const {config, dropped} = cleanConfig(value);
-    const {basePath: folder = '', ...settings} = config;
-    delete settings.$schema;
-    const doc = createDocument(settings);
-    const images = new Map();
-    const missing = [];
-
     let base = HERE;
     try
     {
-        base = new URL(folder, HERE).href;
+        base = new URL(folder, HERE + root.split('/').map(encodeURIComponent).join('/')).href;
     }
     catch
     {
@@ -143,20 +136,45 @@ function readConfig(value, files = new Map())
         const url = new URL(path, base);
         return url.origin === new URL(HERE).origin ? null : url.href;
     };
-    const locate = src => {
+    /** The path of one of the config's own files, or null if it isn't one. */
+    const local = src => {
         try
         {
-            const url = online(src);
-            if (url) return url;
-            const path = decodeURIComponent(new URL(src, base).pathname.slice(1));
-            if (!files.has(path)) return null;
-            images.set(src, imageFile(path, files.get(path)));
-            return src;
+            return online(src) ? null : decodeURIComponent(new URL(src, base).pathname.slice(1));
         }
         catch
         {
             return null;
         }
+    };
+    return {online, local};
+}
+
+/** Open a slideshow's config. `files` has the images that came with it, by path from the config. */
+function readConfig(value, files = new Map())
+{
+    const {config, dropped} = cleanConfig(value);
+    const {basePath: folder = '', ...settings} = config;
+    delete settings.$schema;
+    const doc = createDocument(settings);
+    const images = new Map();
+    const missing = [];
+
+    const {online, local} = addresses(folder);
+    const locate = src => {
+        try
+        {
+            const url = online(src);
+            if (url) return url;
+        }
+        catch
+        {
+            return null;
+        }
+        const path = local(src);
+        if (!files.has(path)) return null;
+        images.set(src, imageFile(path, files.get(path)));
+        return src;
     };
 
     doc.config.slides = doc.config.slides.map(slide => {
@@ -166,7 +184,7 @@ function readConfig(value, files = new Map())
     });
     // So that exporting gives the same paths again
     if (folder && !online('')) doc.editor = {export: {folder: basePath(folder)}};
-    return {doc, images, dropped, missing: [...new Set(missing)]};
+    return {doc, images, dropped, missing: [...new Set(missing)], source: value};
 }
 
 /** Each candidate is a URL and an optional size. Commas only separate them when there's a space too. */
@@ -191,6 +209,7 @@ function resolveSrcset(srcset, online)
  * - `images`, the files to add, by the slide `src` that refers to each
  * - `dropped`, the names of settings that were left out
  * - `missing`, the slide images that didn't come with a config
+ * - `source`, the config as it was in the file, for `findImages()`
  *
  * Rejects with an `OpenError` if it can't be opened.
  */
@@ -219,4 +238,52 @@ export async function readProjectFile(file)
         return read(parseJson(bytesToText(files.get(path))), new Map(inside));
     }
     throw new OpenError('It doesn’t have a project or a slideshow in it.');
+}
+
+/**
+ * Look for a config's missing images in a folder from the author's computer. A page can't see where a file it's
+ * given came from, so the config is looked for in the folder too, and its paths followed from there.
+ *
+ * `files` is everything in the folder, as a folder input gives it, and `source` and `name` are the config and its
+ * filename. Resolves to the files found, by the `src` in `missing` that refers to each.
+ */
+export async function findImages(files, {source, name, missing})
+{
+    // Paths start with the chosen folder's own name. Some systems store accents differently from how they're typed
+    const paths = new Map(files.map(file => [file.webkitRelativePath.normalize(), file]));
+    const top = [...paths.keys()][0]?.split('/')[0] ?? '';
+
+    const text = JSON.stringify(source);
+    const roots = [];
+    for (const [path, file] of paths)
+    {
+        if (file.name.normalize() !== name.normalize()) continue;
+        try
+        {
+            if (JSON.stringify(JSON.parse(await file.text())) === text) roots.push(path.slice(0, path.lastIndexOf('/') + 1));
+        }
+        catch
+        {
+            // Something else with the same name
+        }
+    }
+    roots.sort((a, b) => a.length - b.length);
+    // Without the config, the folder could be the one it was in, or the one its images are in
+    if (!roots.length) roots.push(`${top}/`, '');
+
+    const found = new Map();
+    for (const root of roots)
+    {
+        // Paths from the top of the site start in the chosen folder
+        const inside = root.startsWith(`${top}/`);
+        const {local} = addresses(source.basePath ?? '', inside ? root.slice(top.length + 1) : root);
+        for (const src of missing)
+        {
+            const path = assetId(src) === null ? local(src)?.normalize() : null;
+            const file = path && paths.get(inside ? `${top}/${path}` : path);
+            // Firefox can leave out the types of files in a folder
+            if (file && !found.has(src)) found.set(src, file.type ? file : imageFile(path, file));
+        }
+    }
+    return found;
 }
