@@ -1,7 +1,7 @@
 import {AssetUrls} from './asset-urls.js';
 import {createDocument} from './document.js';
-import {OpenError, readProjectFile} from './project-file.js';
-import {addSlides, assetSrc, replaceSources} from './slides.js';
+import {findImages, OpenError, readProjectFile} from './project-file.js';
+import {addSlides, assetId, assetSrc, replaceSources} from './slides.js';
 import {claimProject, openStorage} from './storage.js';
 import {DocumentStore} from './store.svelte.js';
 
@@ -118,7 +118,7 @@ export class Project
 
     /**
      * Replace the project with one from a file, in one undo step. Resolves to `problem`, why it couldn't be opened,
-     * and `warnings` about anything that was lost.
+     * and `warnings` about anything that was lost. If images are missing, `lost` is what `addFolder()` needs to find them.
      */
     async openFile(file)
     {
@@ -133,34 +133,16 @@ export class Project
             if (error instanceof OpenError) return failed(error.message);
             throw error;
         }
-        const {doc, images, dropped, missing} = opened;
+        const {doc, images, dropped, missing, source} = opened;
 
         // New ids, so that these can't replace images that undo could need
         const sources = [];
         const assets = {};
         for (const [src, image] of images)
         {
-            let size;
-            try
-            {
-                size = await measureFile(image);
-            }
-            catch
-            {
-                return failed(`“${image.name}” isn’t an image this browser can show.`);
-            }
-            const id = crypto.randomUUID();
-            try
-            {
-                await this.#storage?.saveAsset(id, image);
-            }
-            catch (error)
-            {
-                console.error(error);
-                return failed('Its images couldn’t be stored. The browser may be out of storage space.');
-            }
-            this.urls.add(id, image);
-            assets[id] = {filename: image.name, type: image.type, ...size};
+            const {id, asset, problem} = await this.#addAsset(image);
+            if (problem) return failed(problem);
+            assets[id] = asset;
             sources.push([src, assetSrc(id)]);
         }
 
@@ -168,8 +150,71 @@ export class Project
 
         const warnings = [];
         if (dropped.length) warnings.push(`Left out settings that image-panel doesn’t have: ${dropped.join(', ')}.`);
-        if (missing.length) warnings.push(`These images aren’t in the file, so add them again: ${missing.join(', ')}.`);
-        return {problem: '', warnings};
+        if (missing.length) warnings.push(`These images aren’t in the file: ${missing.join(', ')}.`);
+        return {problem: '', warnings, lost: missing.length ? {source, name: file.name, missing} : null};
+    }
+
+    /**
+     * Fill in images that were missing from an opened config, from the files in a folder. Keeps any edits made since,
+     * and is one undo step. Resolves to `added`, how many were found, `problems` with any that can't be used, and
+     * `lost`, as `openFile()` gives it, for the ones still missing.
+     */
+    async addFolder(files, lost)
+    {
+        const sources = [];
+        const assets = {};
+        const problems = [];
+        for (const [src, file] of await findImages(files, lost))
+        {
+            const {id, asset, problem} = await this.#addAsset(file);
+            if (problem)
+            {
+                problems.push(problem);
+                continue;
+            }
+            assets[id] = asset;
+            sources.push([src, assetSrc(id)]);
+        }
+
+        if (sources.length)
+        {
+            this.store.change(doc => {
+                // Slides could have been removed since
+                const pairs = sources.filter(([src]) => doc.config.slides.some(slide => slide.src === src));
+                if (!pairs.length) return doc;
+                const added = Object.fromEntries(pairs.map(([, src]) => [assetId(src), assets[assetId(src)]]));
+                return {...replaceSources(doc, pairs), assets: {...doc.assets, ...added}};
+            });
+        }
+        const missing = lost.missing.filter(src => !sources.some(([found]) => found === src));
+        return {added: sources.length, problems, lost: missing.length ? {...lost, missing} : null};
+    }
+
+    /** Check and store an image file. Resolves to its `id` and `asset` details, or the `problem` with it. */
+    async #addAsset(file)
+    {
+        let size;
+        try
+        {
+            size = await measureFile(file);
+        }
+        catch
+        {
+            return {problem: `“${file.name}” isn’t an image this browser can show.`};
+        }
+        const id = crypto.randomUUID();
+        try
+        {
+            // Stored before the document refers to it, so a saved document never has images missing
+            await this.#storage?.saveAsset(id, file);
+        }
+        catch (error)
+        {
+            console.error(error);
+            return {problem: `“${file.name}” couldn’t be stored. The browser may be out of storage space.`};
+        }
+        this.urls.add(id, file);
+        return {id, asset: {filename: file.name, type: file.type, ...size}};
     }
 
     /** Add image files as slides, in one undo step. Returns a message for each that couldn't be added. */
@@ -182,30 +227,13 @@ export class Project
         // One at a time, as decoding a lot of photos at once takes a lot of memory
         for (const file of files)
         {
-            let size;
-            try
+            const {id, asset, problem} = await this.#addAsset(file);
+            if (problem)
             {
-                size = await measureFile(file);
-            }
-            catch
-            {
-                problems.push(`“${file.name}” isn’t an image this browser can show.`);
+                problems.push(problem);
                 continue;
             }
-            const id = crypto.randomUUID();
-            try
-            {
-                // Stored before the document refers to it, so a saved document never has images missing
-                await this.#storage?.saveAsset(id, file);
-            }
-            catch (error)
-            {
-                console.error(error);
-                problems.push(`“${file.name}” couldn’t be stored. The browser may be out of storage space.`);
-                continue;
-            }
-            this.urls.add(id, file);
-            assets[id] = {filename: file.name, type: file.type, ...size};
+            assets[id] = asset;
             slides.push({src: assetSrc(id)});
         }
 

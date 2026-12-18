@@ -1,4 +1,4 @@
-import {readFile} from 'node:fs/promises';
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {expect, test} from '@playwright/test';
 import {openTab, savedDocument} from './helpers.js';
 
@@ -11,7 +11,7 @@ const section = page => page.getByRole('region', {name: 'Project', exact: true})
 const names = page => page.getByRole('list', {name: 'Slides'}).locator('.name');
 const history = page => page.getByRole('group', {name: 'History'});
 const undo = page => page.getByRole('button', {name: 'Undo'});
-const openFile = (page, name, content) => section(page).locator('input[type="file"]')
+const openFile = (page, name, content) => section(page).locator('input[type="file"]:not([webkitdirectory])')
     .setInputFiles({name, mimeType: 'application/octet-stream', buffer: Buffer.from(content)});
 
 async function download(page, button)
@@ -71,6 +71,30 @@ test('warns about settings it leaves out, and undo brings the old project back',
     await expect(names(page)).toHaveText(['a.svg', 'b.svg']);
     const thumbnail = page.getByRole('button', {name: 'Show a.svg'}).locator('img');
     await expect.poll(() => thumbnail.evaluate(img => img.naturalWidth)).toBe(30);
+});
+
+test('finds the images beside a config in its folder, keeping edits', async ({page}, testInfo) => {
+    const folder = testInfo.outputPath('site');
+    const config = JSON.stringify({basePath: '../img/', slides: ['one.svg', 'two.svg', 'lost.svg']});
+    await mkdir(`${folder}/data`, {recursive: true});
+    await mkdir(`${folder}/img`);
+    await writeFile(`${folder}/data/show.json`, config);
+    await writeFile(`${folder}/img/one.svg`, svg('', 'red').buffer);
+    await writeFile(`${folder}/img/two.svg`, svg('', 'blue').buffer);
+
+    await openFile(page, 'show.json', config);
+    const find = section(page).getByRole('button', {name: 'Find images in a folder…'});
+    await expect(find).toBeVisible();
+    await page.getByRole('button', {name: 'Move one.svg down'}).click();
+    await section(page).locator('input[webkitdirectory]').setInputFiles(folder);
+
+    await expect(section(page).getByRole('status')).toHaveText('Found 2 images.');
+    await expect(section(page).getByRole('alert')).toHaveText('These images are still missing: lost.svg.');
+    await expect(names(page)).toHaveText(['two.svg', 'one.svg', 'lost.svg']);
+    const thumbnail = page.getByRole('button', {name: 'Show one.svg'}).locator('img');
+    await expect.poll(() => thumbnail.evaluate(img => img.naturalWidth)).toBe(30);
+    await section(page).getByRole('button', {name: 'New'}).click();
+    await expect(find).toHaveCount(0);
 });
 
 test('explains a file it cannot open, and keeps the project', async ({page}) => {

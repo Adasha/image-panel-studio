@@ -5,10 +5,13 @@
     let {project} = $props();
 
     let input;
+    let folderInput;
     let working = $state('');
     let status = $state('');
     let problem = $state('');
     let warnings = $state.raw([]);
+    // What's needed to find the images that didn't come with the opened file, or null
+    let lost = $state.raw(null);
 
     async function run(message, work)
     {
@@ -47,12 +50,29 @@
             const result = await project.openFile(file);
             problem = result.problem;
             warnings = result.warnings;
-            if (!problem) status = `Opened “${file.name}”. Undo brings back what you had.`;
+            if (problem) return;
+            lost = result.lost;
+            status = `Opened “${file.name}”. Undo brings back what you had.`;
+        });
+    }
+
+    function findImages()
+    {
+        const files = [...folderInput.files];
+        folderInput.value = '';
+        if (!files.length || !lost) return;
+        run('Finding images…', async () => {
+            const result = await project.addFolder(files, lost);
+            lost = result.lost;
+            warnings = result.problems;
+            if (lost) warnings = [...warnings, `These images are still missing: ${lost.missing.join(', ')}.`];
+            status = result.added ? `Found ${result.added} ${result.added === 1 ? 'image' : 'images'}.` : 'No images found there.';
         });
     }
 
     function startNew()
     {
+        lost = null;
         status = 'Started a new project. Undo brings back what you had.';
         problem = '';
         warnings = [];
@@ -62,6 +82,7 @@
 
 <section aria-label="Project">
     <input bind:this={input} type="file" accept=".zip,.json,application/zip,application/json" hidden onchange={open}>
+    <input bind:this={folderInput} type="file" webkitdirectory hidden onchange={findImages}>
     <button type="button" disabled={!!working} onclick={startNew}>New</button>
     <button type="button" disabled={!!working} onclick={() => input.click()}>Open…</button>
     <button type="button" disabled={!!working} onclick={save}>Save to a file</button>
@@ -75,6 +96,12 @@
                 <li>{warning}</li>
             {/each}
         </ul>
+    {/if}
+    {#if lost}
+        <p>
+            <button type="button" class="primary" disabled={!!working} onclick={() => folderInput.click()}>Find images in a folder…</button>
+            <span class="hint">Choose the folder “{lost.name}” is in. Browsers don’t let the studio look there without asking. Nothing is uploaded.</span>
+        </p>
     {/if}
 </section>
 
