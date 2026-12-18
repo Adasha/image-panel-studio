@@ -25,9 +25,10 @@ To try unreleased changes, check out image-panel next to this repo, then run `np
 
 ## Deployment
 
-The studio is a static site on Hostinger shared hosting, in the `public_html/image-panel-studio` folder of adasha.com.
+Run `npm ci && npm run build`, then upload the contents of `dist/` to any static web host. It can go at the root of a domain or in a folder.
 
-1. Run `npm ci && npm run build`.
-2. Replace the contents of that folder with the contents of `dist/`, including the hidden `.htaccess`. Don't deploy to adasha.com itself, which would replace the whole site.
+A few pointers for hosting your own copy:
 
-[public/.htaccess](public/.htaccess) sets the caching, and sends www.adasha.com to adasha.com. Browsers keep saved projects per domain, so moving the studio to another one would leave people's projects behind.
+- **Remove what's specific to adasha.com.** Before building, delete or adapt [public/.htaccess](public/.htaccess), which redirects `www` addresses to adasha.com. Also change the canonical link in [index.html](index.html) and the logo in [src/lib/SiteHeader.svelte](src/lib/SiteHeader.svelte).
+- **Don't let `index.html` be cached for long**, or visitors may get a page that asks for an old build's files. The built JS and CSS can be cached indefinitely, as their names change with their contents.
+- **Stick to one address.** Browsers keep saved projects per domain, so redirect any others, such as `www`, to it. Moving to another domain leaves people's projects behind.
